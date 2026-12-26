@@ -6,7 +6,7 @@ import { daysAgo } from '../lib/dates'
 import { type Draft, lastWorkoutOf, newDraft } from '../lib/draft'
 import type { Routine } from '../lib/types'
 
-/** "Brazo (Bíceps, Tríceps y Antebrazo)" → título y detalle */
+/** "Brazo (Bíceps y Tríceps)" → título y detalle */
 export function splitName(name: string): [string, string | null] {
   const m = /^(.+?)\s*\((.+)\)$/.exec(name)
   return m ? [m[1]!, m[2]!] : [name, null]

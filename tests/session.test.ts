@@ -20,7 +20,7 @@ describe('borrador', () => {
   })
   it('precarga la última vez y solo guarda las series hechas', () => {
     const d = newDraft(data, data.routines[0]!)
-    expect(d.exercises).toHaveLength(5)
+    expect(d.exercises.map((e) => e.exercise_id)).toEqual(data.routines[0]!.exercise_ids)
     expect(d.exercises[0]!.sets[0]!.weight).not.toBe('')
     d.exercises[1]!.sets[1]!.done = true
     const w = draftToWorkout(d)
@@ -69,7 +69,7 @@ describe('exportación', () => {
     expect(csv).toContain('"dijo ""hola"", y\nsalto"')
     const lines = csv.replace('y\nsalto', 'y salto').trimEnd().split('\n')
     expect(lines).toHaveLength(1 + data.workouts[0]!.sets.length + 1)
-    expect(lines.find((l) => l.includes(',Press banca,'))!.split(',')).toHaveLength(17)
+    expect(lines.find((l) => l.includes(',Press plano en smith,'))!.split(',')).toHaveLength(17)
     expect(lines.find((l) => l.startsWith('c,'))).toMatch(/Tríceps,{12}30,/)
   })
   it('JSON completo', () => expect(JSON.parse(toJSON(data)).workouts).toHaveLength(data.workouts.length))
