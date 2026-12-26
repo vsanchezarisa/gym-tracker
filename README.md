@@ -1,61 +1,89 @@
 # Gym Tracker
 
-PWA para registrar entrenamientos de fuerza y cardio con una mano, con analítica y exportación para Pandas.
-React, TypeScript, Vite, Tailwind y Supabase.
+Aplicación web instalable para registrar entrenamientos de fuerza y cardio desde el móvil, con una mano y sin depender de la cobertura del gimnasio. Nació para sustituir mi bloc de notas.
 
-## Probarla ya, sin configurar nada
+**[Probar la demo](https://prfit-ten.vercel.app/?demo)**: sin registro y con datos ficticios.
+
+![Pantallas de la app: rutinas, sesión en curso, avisos y tonelaje semanal](docs/capturas.png)
+
+## Qué hace
+
+- **Apuntar una serie en segundos.** Cada ejercicio se abre con el peso y las repeticiones de la última vez. Repetir una serie son dos toques: el RIR (repeticiones en reserva) y "Serie hecha".
+- **Rutinas flexibles.** Se pueden añadir o quitar ejercicios solo por hoy, sin tocar la plantilla, y crear ejercicios nuevos a mitad del entreno.
+- **Duración y peso total** de cada sesión, calculados mientras entrenas.
+- **Analítica.** Tonelaje semanal por grupo muscular, 1RM estimado por ejercicio y avisos de fatiga, bajada de rendimiento, estancamiento o margen para subir peso.
+- **Funciona sin conexión.** Los entrenos se guardan en el móvil y se suben al recuperar la red.
+- **Exportación** a CSV y JSON, lista para Pandas.
+
+## Tecnología
+
+React, TypeScript, Vite, Tailwind CSS y Supabase (PostgreSQL y autenticación), desplegado en Vercel. Las gráficas son SVG propio, sin librería.
+
+## Decisiones de diseño
+
+- **La seguridad está en la base de datos.** Row Level Security limita cada fila a su dueño. Además, las claves ajenas incluyen `user_id`, así que una serie no puede apuntar al ejercicio de otra persona.
+- **Sin conexión y sin duplicados.** Lo terminado entra en una cola local. Los identificadores se generan en el móvil y el guardado es una única transacción idempotente, por lo que reenviar un entreno no lo repite.
+- **La demo está aislada.** La interfaz habla con los datos a través de `Repo`, que tiene dos implementaciones. La de la demo genera los datos en el navegador y no hace ninguna petición a Supabase.
+- **La migración se prueba de verdad.** Los tests ejecutan el SQL en un PostgreSQL embebido y comprueban que un usuario no puede leer, modificar ni sobrescribir los datos de otro.
+
+## Cómo se calculan las métricas
+
+- **Tonelaje:** peso × repeticiones, sin el calentamiento. El peso corporal se apunta como 0 kg, así que no suma.
+- **1RM estimado:** fórmula de Epley sobre repeticiones + RIR. Sin RIR apuntado se asume 0.
+- **Avisos**, según las 3 últimas sesiones de cada ejercicio:
+
+| Aviso | Cuándo aparece |
+| --- | --- |
+| Posible fatiga | Mismo peso y repeticiones, y el RIR baja |
+| Rendimiento a la baja | El 1RM estimado cae en cada sesión, al menos un 2 % en total |
+| Estancado | Ninguna de las 3 mejora más de un 1 % la sesión anterior a ellas |
+| Listo para subir | Mismo peso y repeticiones, y el RIR sube |
+
+## Ejecutarlo en local
+
+Hace falta Node 22 o superior.
 
 ```bash
+git clone https://github.com/vsanchezarisa/gym-tracker.git
+cd gym-tracker
 npm install
 npm run dev
 ```
 
-Pulsa "Probar el modo demo", o entra directamente en `http://localhost:5173/?demo`. Ese `?demo` es el enlace para el portafolio.
+La demo funciona sin configurar nada, en `http://localhost:5173/?demo`. Los tests se ejecutan con `npm test`.
 
-## Conectar Supabase
+### Con tu propia base de datos
 
-1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor**, ejecuta, en este orden, `supabase/migrations/0001_init.sql` y `0002_duracion_y_musculos.sql`.
-3. En **Authentication > Users**, crea tu usuario con email y contraseña.
-4. En **Authentication > Sign In / Providers**, desactiva los registros nuevos. RLS ya aísla a cada usuario, pero así nadie más puede crear cuenta.
-5. Copia `.env.example` como `.env.local` y rellena la URL y la clave pública (`anon` o `publishable`). Nunca la `service_role`.
+1. Crea un proyecto en [Supabase](https://supabase.com).
+2. En **SQL Editor**, ejecuta en orden los dos archivos de `supabase/migrations/`.
+3. En **Authentication > Users**, crea tu usuario y desactiva los registros nuevos en **Sign In / Providers**.
+4. Copia `.env.example` como `.env.local` y rellena la URL y la clave pública (`anon` o `publishable`). Nunca uses la `service_role`.
 
-La primera vez que entres se cargan tus 5 rutinas y un catálogo de ejercicios.
+La primera vez que entra cada usuario se cargan las rutinas y ejercicios de `src/data/catalog.ts`.
 
-## Desplegar en Vercel
+Para desplegarlo en Vercel, importa el repositorio y añade esas dos variables de entorno.
 
-Importa el repositorio y añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de entorno. Vercel detecta Vite solo.
-Para instalarla en el iPhone: Safari > Compartir > Añadir a pantalla de inicio.
+## Estructura
 
-## Cómo está organizado
-
-| Ruta | Qué hay |
+| Ruta | Contenido |
 | --- | --- |
-| `supabase/migrations/` | Tablas, RLS y funciones de guardado |
-| `src/lib/` | Lógica sin interfaz: analítica, borrador, cola de envío, exportación |
-| `src/data/` | `Repo`, la frontera con los datos, y sus dos versiones: Supabase y demo |
+| `supabase/migrations/` | Tablas, políticas RLS y funciones de guardado |
+| `src/lib/` | Lógica sin interfaz: analítica, borrador, cola de envío y exportación |
+| `src/data/` | Acceso a datos (Supabase y demo) y catálogo inicial |
 | `src/screens/`, `src/components/` | Interfaz |
-| `tests/` | `npm test`. `schema.test.ts` ejecuta la migración en un PostgreSQL embebido y comprueba RLS |
+| `tests/` | Tests de analítica, sesión, sincronización, exportación y base de datos |
 
-**Sin cobertura.** El borrador se escribe en `localStorage` con cada cambio. Al terminar, el entreno entra en una cola local y se envía al recuperar la red; reenviarlo no lo duplica. Crear o editar ejercicios funciona igual. Las rutinas, y borrar cualquier cosa, sí necesitan conexión.
+## Análisis con Pandas
 
-## Métricas
-
-- **Tonelaje:** peso × reps de las series efectivas, por semana de lunes a domingo. El peso corporal se apunta como 0 kg, así que no suma.
-- **1RM estimado:** Epley sobre reps + RIR. Sin RIR apuntado se asume 0.
-- **Avisos**, sobre las 3 últimas sesiones de cada ejercicio:
-  - Posible fatiga: mismo peso y reps, y el RIR baja.
-  - Rendimiento a la baja: el 1RM estimado cae cada sesión, al menos un 2 % en total.
-  - Estancado: ninguna de las 3 mejora más de un 1 % la sesión anterior a ellas.
-  - Listo para subir: mismo peso y reps, y el RIR sube.
-
-## Pandas
-
-El CSV trae una fila por serie. Un entreno solo de cardio ocupa una fila sin datos de serie. Los datos del entreno (duración, cardio y notas) se repiten en cada fila: agrupa por `workout_id` antes de sumar minutos.
+El CSV tiene una fila por serie. Los datos del entreno (duración, cardio y notas) se repiten en cada fila, así que hay que quedarse con una por `workout_id` antes de sumarlos.
 
 ```python
+import pandas as pd
+
 df = pd.read_csv("entrenos-2026-01-31.csv", parse_dates=["date"])
+
 work = df[df.set_type == "working"]
-work.groupby([pd.Grouper(key="date", freq="W"), "muscle_group"]).volume_kg.sum().unstack()
-cardio = df.drop_duplicates("workout_id").cardio_minutes.sum()
+tonelaje = work.groupby([pd.Grouper(key="date", freq="W"), "muscle_group"]).volume_kg.sum().unstack()
+
+minutos = df.drop_duplicates("workout_id").duration_minutes.sum()
 ```
