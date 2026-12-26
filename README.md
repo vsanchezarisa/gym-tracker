@@ -72,6 +72,7 @@ Para desplegarlo en Vercel, importa el repositorio y añade esas dos variables d
 | `src/data/` | Acceso a datos (Supabase y demo) y catálogo inicial |
 | `src/screens/`, `src/components/` | Interfaz |
 | `tests/` | Tests de analítica, sesión, sincronización, exportación y base de datos |
+| [`docs/especificacion.md`](docs/especificacion.md) | Documento inicial del que partió el proyecto |
 
 ## Análisis con Pandas
 
