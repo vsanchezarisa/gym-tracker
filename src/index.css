@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+  --color-mat: #17212b;      /* suelo de goma */
+  --color-rack: #22303d;     /* superficies */
+  --color-steel: #3a4d5e;    /* bordes y controles */
+  --color-chalk: #f1f4f3;    /* texto */
+  --color-dust: #a3b4c2;     /* texto secundario */
+  --color-plate: #f5c531;    /* acción principal */
+  --color-mark: #4c93e6;     /* gráficas */
+  --color-good: #4cc38a;
+  --color-warn: #f0a13a;
+  --color-bad: #ff7b72;
+}
+
+html { color-scheme: dark; background: #0f171e; }
+body { @apply font-sans text-chalk antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+/* 16px como mínimo: por debajo, Safari en iPhone hace zoom al enfocar un campo. */
+input, select, textarea { font-size: 16px; }
+button { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--color-plate); outline-offset: 2px; }
+svg:focus:not(:focus-visible) { outline: none; }
+dialog::backdrop { background: rgb(8 13 18 / 0.7); }
+
+@utility wide { font-stretch: 118%; font-weight: 750; letter-spacing: -0.01em; }
+@utility field { @apply w-full rounded-lg bg-mat border border-steel px-3 min-h-12 text-chalk placeholder:text-dust/70; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg min-h-12 px-4 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default; }
+@utility btn-main { @apply bg-plate text-mat; }
+@utility btn-soft { @apply bg-steel text-chalk; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition: none !important; animation: none !important; }
+}
