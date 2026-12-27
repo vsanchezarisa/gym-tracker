@@ -93,3 +93,26 @@ it('la base de datos acepta todos los grupos musculares de la app', async () => 
   for (const g of MUSCLE_GROUPS) await as(BOB, 'insert into exercises (name, muscle_group) values ($1, $1)', [g])
   expect(await count(BOB, 'exercises')).toBe(MUSCLE_GROUPS.length)
 })
+
+it('0003 actualiza el catálogo de una cuenta existente sin perder sus series', async () => {
+  const CAI = '00000000-0000-0000-0000-00000000000c'
+  await pg.query('insert into auth.users values ($1)', [CAI])
+  const old: [string, string][] = [
+    ['Jalón al pecho', 'Espalda'], ['Jalón al pecho (agarre neutro)', 'Espalda'], ['Remo en polea baja', 'Espalda'], ['Zancadas', 'Cuádriceps'],
+    ['Press militar', 'Hombro'], ['Press militar en smith', 'Hombro'], ['Extensión de tríceps', 'Tríceps'], ['Extensión sobre la cabeza', 'Tríceps'],
+  ]
+  for (const e of old) await as(CAI, 'insert into exercises (name, muscle_group) values ($1, $2)', e)
+  const [press] = await as<{ id: string }>(CAI, `select id from exercises where name = 'Press militar'`)
+  const w = { ...workout, id: crypto.randomUUID(), routine_id: null, sets: [{ ...workout.sets[0]!, id: crypto.randomUUID(), exercise_id: press!.id }] }
+  await as(CAI, 'select save_workout($1)', [JSON.stringify(w)])
+
+  for (let i = 0; i < 2; i++) await pg.exec(readFileSync('supabase/migrations/0003_catalogo.sql', 'utf8'))
+
+  const active = (await as<{ name: string }>(CAI, 'select name from exercises where not archived')).map((r) => r.name)
+  expect(active.sort()).toEqual([
+    'Jalón al pecho (agarre prono)', 'Jalón al pecho (agarre neutro)', 'Press militar en smith', 'Extensión de tríceps con cuerda',
+    'Extensión de tríceps con agarre V', 'Extensión sobre la cabeza con mancuerna unilateral', 'Crunch abdominal en máquina',
+  ].sort())
+  for (const name of active) expect(seed.exercises.map((e) => e.name)).toContain(name)
+  expect(await count(CAI, 'workout_sets')).toBe(1)
+})

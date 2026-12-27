@@ -55,7 +55,7 @@ La demo funciona sin configurar nada, en `http://localhost:5173/?demo`. Los test
 ### Con tu propia base de datos
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
-2. En **SQL Editor**, ejecuta en orden los dos archivos de `supabase/migrations/`.
+2. En **SQL Editor**, ejecuta en orden los archivos de `supabase/migrations/`.
 3. En **Authentication > Users**, crea tu usuario y desactiva los registros nuevos en **Sign In / Providers**.
 4. Copia `.env.example` como `.env.local` y rellena la URL y la clave pública (`anon` o `publishable`). Nunca uses la `service_role`.
 

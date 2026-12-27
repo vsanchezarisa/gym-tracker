@@ -9,29 +9,32 @@ const EXERCISES: Record<MuscleGroup, string[]> = {
   ],
   Espalda: [
     'Jalón al pecho (agarre neutro)', 'Remo dorsal guiado', 'Jalón al pecho en máquina (agarre supino)', 'Remo bajo en máquina unilateral',
-    'Dominadas', 'Dominadas asistidas', 'Jalón al pecho', 'Remo en máquina unilateral', 'Remo en T', 'Remo con barra', 'Remo en polea baja', 'Peso muerto',
+    'Dominadas', 'Dominadas asistidas', 'Jalón al pecho (agarre prono)', 'Remo en máquina unilateral', 'Remo en T', 'Remo con barra', 'Peso muerto',
   ],
-  Cuádriceps: ['Hacka', 'Extensión de cuádriceps', 'Sentadilla', 'Prensa', 'Zancadas'],
+  Cuádriceps: ['Hacka', 'Extensión de cuádriceps', 'Sentadilla', 'Prensa'],
   Isquios: ['Curl femoral sentado', 'Curl femoral de pie', 'Curl femoral tumbado', 'Peso muerto rumano'],
   Glúteo: ['Hip thrust en máquina', 'Hip thrust', 'Máquina de aductores', 'Patada de glúteo en polea'],
   Gemelo: ['Elevación de gemelos de pie', 'Elevación de gemelos sentado'],
   Hombro: [
     'Elevaciones laterales en máquina', 'Press militar con mancuernas', 'Pájaro', 'Elevaciones laterales con mancuernas',
-    'Elevaciones laterales en polea', 'Press militar', 'Press militar en máquina', 'Press militar en smith', 'Face pull',
+    'Elevaciones laterales en polea', 'Press militar en máquina', 'Press militar en smith', 'Face pull',
   ],
   Bíceps: [
     'Curl araña', 'Curl martillo', 'Curl Bayesian', 'Curl de bíceps con barra', 'Curl martillo con cuerda',
     'Curl de bíceps con mancuernas', 'Curl de bíceps inclinado',
   ],
-  Tríceps: ['Extensión de tríceps', 'Extensión Katana', 'Extensión de tríceps horizontal unilateral', 'Press francés', 'Extensión sobre la cabeza'],
+  Tríceps: [
+    'Extensión de tríceps con cuerda', 'Extensión de tríceps con agarre V', 'Extensión Katana', 'Extensión de tríceps horizontal unilateral',
+    'Press francés', 'Extensión sobre la cabeza con mancuerna unilateral',
+  ],
   Antebrazo: ['Curl de muñeca', 'Curl inverso'],
-  Core: ['Elevaciones de piernas', 'Crunch en polea'],
+  Core: ['Elevaciones de piernas', 'Crunch en polea', 'Crunch abdominal en máquina'],
 }
 
 const ROUTINES: [string, string[]][] = [
   ['Pecho y Tríceps', [
     'Press inclinado con mancuernas', 'Press plano en smith', 'Peck deck', 'Aperturas elevadas',
-    'Extensión de tríceps', 'Extensión Katana', 'Extensión de tríceps horizontal unilateral',
+    'Extensión de tríceps con cuerda', 'Extensión Katana', 'Extensión de tríceps horizontal unilateral',
   ]],
   ['Espalda y Bíceps', [
     'Jalón al pecho (agarre neutro)', 'Remo dorsal guiado', 'Jalón al pecho en máquina (agarre supino)', 'Remo bajo en máquina unilateral',

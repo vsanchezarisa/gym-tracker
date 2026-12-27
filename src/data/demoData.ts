@@ -10,7 +10,7 @@ const PLAN: Record<string, [number, number, number, number]> = {
   'Press plano en smith': [60, 1.25, 8, 3],
   'Peck deck': [45, 1, 12, 3],
   'Aperturas elevadas': [12, 0.25, 12, 3],
-  'Extensión de tríceps': [25, 0.5, 12, 3],
+  'Extensión de tríceps con cuerda': [25, 0.5, 12, 3],
   'Extensión Katana': [10, 0.2, 12, 3],
   'Extensión de tríceps horizontal unilateral': [7, 0.15, 12, 3],
   'Jalón al pecho (agarre neutro)': [55, 0.75, 10, 3],

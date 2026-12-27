@@ -162,9 +162,10 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
 
       {pos && current && (
         <SetDock key={current.id} set={current} name={exercises.get(draft.exercises[pos[0]]!.exercise_id)?.name ?? ''}
-          onChange={(p) => editSet(pos, p)} onDone={() => complete(pos)} onRemove={() => removeSet(pos)} />
+          onChange={(p) => editSet(pos, p)} onDone={() => complete(pos)} onRemove={() => removeSet(pos)}
+          finishLabel={draft.editing ? 'Guardar' : 'Terminar'} busy={busy} onFinish={finish} />
       )}
-      {!pos && all.length > 0 && (
+      {!pos && (
         <div className="shrink-0 border-t border-steel bg-rack p-3">
           <button className="btn btn-main min-h-14 w-full text-lg" disabled={busy} onClick={finish}>{draft.editing ? 'Guardar cambios' : 'Terminar entreno'}</button>
         </div>
@@ -218,8 +219,9 @@ function FinishSheet({ draft, volume, done, left, busy, onClose, onSave }: {
 }
 
 /** Panel fijo en la zona del pulgar: todo lo que hace falta para apuntar la serie actual. */
-function SetDock({ set, name, onChange, onDone, onRemove }: {
+function SetDock({ set, name, onChange, onDone, onRemove, finishLabel, busy, onFinish }: {
   set: DraftSet; name: string; onChange: (p: Partial<DraftSet>) => void; onDone: () => void; onRemove: () => void
+  finishLabel: string; busy: boolean; onFinish: () => void
 }) {
   const warmup = set.type === 'warmup'
   return (
@@ -241,9 +243,12 @@ function SetDock({ set, name, onChange, onDone, onRemove }: {
             className={`h-12 flex-1 cursor-pointer rounded-lg text-lg font-semibold ${set.rir === r ? 'bg-chalk text-mat' : 'bg-steel'}`}>{r}</button>
         ))}
       </div>
-      <button className="btn btn-main mt-2 min-h-14 w-full text-lg" disabled={!validSet(set)} onClick={onDone}>
-        <Check />{set.done ? 'Corregida' : 'Serie hecha'}
-      </button>
+      <div className="mt-2 flex gap-2">
+        <button className="btn btn-soft min-h-14 shrink-0" disabled={busy} onClick={onFinish}>{finishLabel}</button>
+        <button className="btn btn-main min-h-14 flex-1 text-lg" disabled={!validSet(set)} onClick={onDone}>
+          <Check />{set.done ? 'Corregida' : 'Serie hecha'}
+        </button>
+      </div>
     </section>
   )
 }
