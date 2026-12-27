@@ -93,6 +93,12 @@ export function draftFromWorkout(w: Workout): Draft {
   }
 }
 
+export function moveItem<T>(list: T[], from: number, to: number): T[] {
+  const out = [...list]
+  out.splice(to, 0, ...out.splice(from, 1))
+  return out
+}
+
 /** Mismos límites que las restricciones de la base de datos, para no encolar algo que rechazará. */
 export function validSet(s: DraftSet): { weight_kg: number; reps: number } | null {
   const weight = parseNum(s.weight)

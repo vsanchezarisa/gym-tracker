@@ -24,7 +24,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
           <div key={left} className="absolute inset-y-0" style={{ left }}><Plate index={2 - i} className="absolute top-1/2 w-52 max-w-none -translate-y-1/2" /></div>
         ))}
       </div>
-      <h1 className="wide text-4xl leading-none">Gym Tracker</h1>
+      <h1 className="wide text-4xl leading-none">PRfit</h1>
       <p className="mt-2 mb-6 text-dust">Tus series, tu progreso y cuándo toca aflojar.</p>
       <button className={`btn mb-6 ${supabase ? 'btn-soft' : 'btn-main'}`} onClick={onDemo}>Probar el modo demo</button>
       {supabase ? (

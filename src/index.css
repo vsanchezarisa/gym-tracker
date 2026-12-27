@@ -28,6 +28,7 @@ dialog::backdrop { background: rgb(8 13 18 / 0.7); }
 @utility field { @apply w-full rounded-lg bg-mat border border-steel px-3 min-h-12 text-chalk placeholder:text-dust/70; }
 @utility btn { @apply inline-flex items-center justify-center gap-2 rounded-lg min-h-12 px-4 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default; }
 @utility btn-main { @apply bg-plate text-mat; }
+@utility btn-good { @apply bg-good text-mat; }
 @utility btn-soft { @apply bg-steel text-chalk; }
 
 @media (prefers-reduced-motion: reduce) {

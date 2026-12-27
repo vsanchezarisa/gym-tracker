@@ -1,12 +1,13 @@
-import { Check, Minus, Plus, Trash2, X } from 'lucide-react'
+import { Check, GripVertical, Minus, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { go } from '../App'
 import { ExercisePicker } from '../components/exercises'
+import { ROW, useReorder } from '../components/reorder'
 import { Confirm, Field, IconButton, Sheet, useAction, useToast } from '../components/ui'
 import { useGym } from '../data/store'
 import { lastPerformance, totalVolume } from '../lib/analytics'
 import { daysAgo, today } from '../lib/dates'
-import { cardioMinutes, completeSet, type Draft, draftExercise, type DraftExercise, type DraftSet, draftToWorkout, emptySet, suggestedDuration, validSet } from '../lib/draft'
+import { cardioMinutes, completeSet, type Draft, draftExercise, type DraftExercise, type DraftSet, draftToWorkout, emptySet, moveItem, suggestedDuration, validSet } from '../lib/draft'
 import { duration, int, kg, parseNum, rirLabel, setLabel } from '../lib/format'
 import { splitName } from './Train'
 
@@ -27,8 +28,10 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
   const toast = useToast()
   const { busy, run } = useAction()
   const [pos, setPos] = useState<Pos | null>(() => nextPending(draft))
-  const [sheet, setSheet] = useState<'pick' | 'finish' | 'discard' | { remove: number } | null>(null)
+  const [sheet, setSheet] = useState<'pick' | 'finish' | 'discard' | 'removeSet' | { remove: number } | null>(null)
   const selectedRow = useRef<HTMLButtonElement>(null)
+  const scroller = useRef<HTMLElement>(null)
+  const current = pos && draft.exercises[pos[0]]?.sets[pos[1]]
 
   const exercises = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises])
   const ids = draft.exercises.map((e) => e.exercise_id)
@@ -38,7 +41,7 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
     [data.workouts, idKey, draft.id, draft.date],
   )
 
-  useEffect(() => { selectedRow.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [pos])
+  useEffect(() => { selectedRow.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [current?.id])
 
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p })
   const setExercise = (i: number, ex: DraftExercise) => patch({ exercises: draft.exercises.map((e, k) => (k === i ? ex : e)) })
@@ -65,6 +68,7 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
     const next = { ...draft, exercises: draft.exercises.map((x, k) => (k === e ? { ...ex, sets: ex.sets.filter((_, j) => j !== s) } : x)) }
     setDraft(next)
     setPos(nextPending(next, e))
+    setSheet(null)
   }
   const removeExercise = (e: number) => {
     const next = { ...draft, exercises: draft.exercises.filter((_, k) => k !== e) }
@@ -72,6 +76,13 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
     setPos(nextPending(next, Math.min(e, Math.max(0, next.exercises.length - 1))))
     setSheet(null)
   }
+  const moveExercise = (from: number, to: number) => {
+    const order = moveItem(draft.exercises.map((_, i) => i), from, to)
+    patch({ exercises: order.map((i) => draft.exercises[i]!) })
+    // La serie seleccionada sigue siendo la misma aunque su ejercicio cambie de sitio.
+    if (pos) setPos([order.indexOf(pos[0]), pos[1]])
+  }
+  const { dragging, draggedIndex, handleProps, offset } = useReorder(draft.exercises.length, scroller, moveExercise)
   const pick = (id: string) => {
     setDraft({ ...draft, exercises: [...draft.exercises, draftExercise(data, id, draft)] })
     setPos([draft.exercises.length, 0])
@@ -97,51 +108,60 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
 
   const routine = data.routines.find((r) => r.id === draft.routine_id)
   const title = routine ? splitName(routine.name)[0] : 'Entreno libre'
-  const current = pos && draft.exercises[pos[0]]?.sets[pos[1]]
 
   return (
     <>
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6">
+      <main ref={scroller} className={`min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 ${dragging ? 'select-none [overflow-anchor:none]' : ''}`}>
+        {/* Hueco de sobra para que, al plegarse la lista, el bloque pueda quedarse bajo el dedo. */}
+        {dragging && <div className="h-dvh" />}
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="wide text-2xl leading-tight">{title}</h1>
             <p className="text-sm text-dust">{done} de {all.length} series hechas</p>
             <p className="mt-1 font-semibold tabular-nums">{!draft.editing && <><Elapsed draft={draft} />, </>}{int(volume)} kg levantados</p>
           </div>
-          <button className="btn btn-soft shrink-0" disabled={busy} onClick={finish}>{draft.editing ? 'Guardar' : 'Terminar'}</button>
+          <button className="btn shrink-0 border border-steel px-3 text-sm text-bad" disabled={busy} onClick={() => setSheet('discard')}>{draft.editing ? 'Descartar cambios' : 'Descartar entreno'}</button>
         </div>
 
         {draft.exercises.map((ex, e) => {
           const info = exercises.get(ex.exercise_id)
           const ref = last.get(ex.exercise_id)
           return (
-            <section key={ex.exercise_id} className="mt-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg leading-tight font-semibold">{info?.name ?? 'Ejercicio'}</h2>
-                <IconButton label={`Quitar ${info?.name ?? 'ejercicio'} de hoy`} onClick={() => (ex.sets.some((s) => s.done) ? setSheet({ remove: e }) : removeExercise(e))}><X size={20} /></IconButton>
+            <section key={ex.exercise_id} data-reorder
+              style={dragging ? { height: ROW, transform: `translateY(${offset(e)}px)` } : undefined}
+              className={!dragging ? 'mt-6' : draggedIndex === e ? 'relative z-10 overflow-hidden rounded-lg bg-steel shadow-lg' : 'overflow-hidden transition-transform duration-150'}>
+              <div className={`flex items-center justify-between ${dragging ? 'h-full' : ''}`}>
+                {draft.exercises.length > 1 && (
+                  <button type="button" aria-label={`Mover ${info?.name ?? 'ejercicio'}: arrastra o usa las flechas arriba y abajo`} {...handleProps(e)} onContextMenu={(ev) => ev.preventDefault()}
+                    className="-ml-3 grid size-11 shrink-0 cursor-grab touch-none! place-items-center rounded-lg text-dust select-none active:cursor-grabbing"><GripVertical size={20} /></button>
+                )}
+                <h2 className={`min-w-0 flex-1 text-lg leading-tight font-semibold ${dragging ? 'truncate' : ''}`}>{info?.name ?? 'Ejercicio'}</h2>
+                <IconButton label={`Quitar ${info?.name ?? 'ejercicio'} de hoy`} onClick={() => setSheet({ remove: e })}><X size={20} /></IconButton>
               </div>
-              {info?.notes && <p className="mb-1 text-sm">{info.notes}</p>}
-              <p className="mb-2 text-sm text-dust">{ref ? `A la derecha, lo que hiciste ${daysAgo(ref.date, draft.date)}` : 'Primera vez que lo registras'}</p>
-              <ol className="overflow-hidden rounded-lg bg-rack">
-                {ex.sets.map((s, i) => {
-                  const on = pos?.[0] === e && pos[1] === i
-                  const v = validSet(s)
-                  const prev = ref?.sets[i]
-                  const n = ex.sets.slice(0, i + 1).filter((x) => x.type === 'working').length
-                  return (
-                    <li key={s.id} className="border-b border-mat last:border-0">
-                      <button ref={on ? selectedRow : undefined} aria-pressed={on} onClick={() => setPos([e, i])}
-                        className={`flex min-h-12 w-full cursor-pointer items-center gap-3 border-l-4 px-3 text-left tabular-nums ${on ? 'border-plate bg-steel' : 'border-transparent'}`}>
-                        <span className="w-5 text-sm text-dust">{s.type === 'warmup' ? <abbr title="Calentamiento" className="no-underline">C</abbr> : n}</span>
-                        <span className={`flex-1 ${s.done ? 'font-semibold' : 'text-dust'}`}>{v ? setLabel({ ...v, rir: s.rir }) : 'Sin rellenar'}</span>
-                        <span className="text-sm text-dust">{prev ? setLabel(prev) : ''}</span>
-                        <span className="w-5">{s.done && <Check size={20} aria-label="Hecha" className="text-good" />}</span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ol>
-              <button className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-plate" onClick={() => addSet(e)}><Plus size={18} />Añadir serie</button>
+              <div hidden={dragging}>
+                {info?.notes && <p className="mb-1 text-sm">{info.notes}</p>}
+                <p className="mb-2 text-sm text-dust">{ref ? `A la derecha, lo que hiciste ${daysAgo(ref.date, draft.date)}` : 'Primera vez que lo registras'}</p>
+                <ol className="overflow-hidden rounded-lg bg-rack">
+                  {ex.sets.map((s, i) => {
+                    const on = pos?.[0] === e && pos[1] === i
+                    const v = validSet(s)
+                    const prev = ref?.sets[i]
+                    const n = ex.sets.slice(0, i + 1).filter((x) => x.type === 'working').length
+                    return (
+                      <li key={s.id} className="border-b border-mat last:border-0">
+                        <button ref={on ? selectedRow : undefined} aria-pressed={on} onClick={() => setPos([e, i])}
+                          className={`flex min-h-12 w-full cursor-pointer items-center gap-3 border-l-4 px-3 text-left tabular-nums ${on ? 'border-plate bg-steel' : 'border-transparent'}`}>
+                          <span className="w-5 text-sm text-dust">{s.type === 'warmup' ? <abbr title="Calentamiento" className="no-underline">C</abbr> : n}</span>
+                          <span className={`flex-1 ${s.done ? 'font-semibold' : 'text-dust'}`}>{v ? setLabel({ ...v, rir: s.rir }) : 'Sin rellenar'}</span>
+                          <span className="text-sm text-dust">{prev ? setLabel(prev) : ''}</span>
+                          <span className="w-5">{s.done && <Check size={20} aria-label="Hecha" className="text-good" />}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+                <button className="mt-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-plate" onClick={() => addSet(e)}><Plus size={18} />Añadir serie</button>
+              </div>
             </section>
           )
         })}
@@ -158,16 +178,17 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
           <Field label="Fecha"><input className="field" type="date" max={today()} value={draft.date} onChange={(e) => e.target.value && patch({ date: e.target.value })} /></Field>
           <button className="btn text-bad" onClick={() => setSheet('discard')}>{draft.editing ? 'Descartar cambios' : 'Descartar entreno'}</button>
         </section>
+        {dragging && <div className="h-dvh" />}
       </main>
 
       {pos && current && (
         <SetDock key={current.id} set={current} name={exercises.get(draft.exercises[pos[0]]!.exercise_id)?.name ?? ''}
-          onChange={(p) => editSet(pos, p)} onDone={() => complete(pos)} onRemove={() => removeSet(pos)}
+          onChange={(p) => editSet(pos, p)} onDone={() => complete(pos)} onRemove={() => setSheet('removeSet')}
           finishLabel={draft.editing ? 'Guardar' : 'Terminar'} busy={busy} onFinish={finish} />
       )}
       {!pos && (
         <div className="shrink-0 border-t border-steel bg-rack p-3">
-          <button className="btn btn-main min-h-14 w-full text-lg" disabled={busy} onClick={finish}>{draft.editing ? 'Guardar cambios' : 'Terminar entreno'}</button>
+          <button className="btn btn-good min-h-14 w-full text-lg" disabled={busy} onClick={finish}>{draft.editing ? 'Guardar cambios' : 'Terminar entreno'}</button>
         </div>
       )}
 
@@ -180,8 +201,12 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
         <Confirm title={draft.editing ? 'Descartar cambios' : 'Descartar entreno'} text={draft.editing ? 'El entreno se queda como estaba.' : 'Se borrará lo que has apuntado en esta sesión.'}
           action="Descartar" onClose={() => setSheet(null)} onConfirm={() => { setDraft(null); go('entrenar') }} />
       )}
+      {sheet === 'removeSet' && pos && current && (
+        <Confirm title="Borrar serie" text={`Se borrará la serie ${pos[1] + 1} de ${exercises.get(draft.exercises[pos[0]]!.exercise_id)?.name ?? 'este ejercicio'}. El resto de series se queda igual.`}
+          action="Borrar" onClose={() => setSheet(null)} onConfirm={() => removeSet(pos)} />
+      )}
       {typeof sheet === 'object' && sheet && (
-        <Confirm title="Quitar ejercicio" text="Tiene series hechas que se perderán. Tu rutina no cambia." action="Quitar" onClose={() => setSheet(null)} onConfirm={() => removeExercise(sheet.remove)} />
+        <Confirm title="Quitar ejercicio" text={`Se quitará ${exercises.get(draft.exercises[sheet.remove]?.exercise_id ?? '')?.name ?? 'este ejercicio'} con todas sus series${draft.exercises[sheet.remove]?.sets.some((s) => s.done) ? ', también las que ya has hecho' : ''}. Tu rutina no cambia.`} action="Quitar" onClose={() => setSheet(null)} onConfirm={() => removeExercise(sheet.remove)} />
       )}
     </>
   )
@@ -229,7 +254,7 @@ function SetDock({ set, name, onChange, onDone, onRemove, finishLabel, busy, onF
       <div className="flex items-center justify-between gap-2">
         <p className="min-w-0 flex-1 truncate font-semibold">{name}</p>
         <button aria-pressed={warmup} onClick={() => onChange({ type: warmup ? 'working' : 'warmup' })}
-          className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium ${warmup ? 'bg-chalk text-mat' : 'text-dust'}`}>Calentamiento</button>
+          className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium ${warmup ? 'bg-chalk text-mat' : 'bg-steel text-chalk'}`}>Calentamiento</button>
         <IconButton label="Borrar serie" onClick={onRemove}><Trash2 size={18} /></IconButton>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -244,7 +269,7 @@ function SetDock({ set, name, onChange, onDone, onRemove, finishLabel, busy, onF
         ))}
       </div>
       <div className="mt-2 flex gap-2">
-        <button className="btn btn-soft min-h-14 shrink-0" disabled={busy} onClick={onFinish}>{finishLabel}</button>
+        <button className="btn btn-good min-h-14 shrink-0" disabled={busy} onClick={onFinish}>{finishLabel}</button>
         <button className="btn btn-main min-h-14 flex-1 text-lg" disabled={!validSet(set)} onClick={onDone}>
           <Check />{set.done ? 'Corregida' : 'Serie hecha'}
         </button>

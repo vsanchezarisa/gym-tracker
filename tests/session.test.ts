@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemoData } from '../src/data/demoData'
-import { completeSet, draftFromWorkout, draftToWorkout, newDraft, suggestedDuration, validSet } from '../src/lib/draft'
+import { completeSet, draftFromWorkout, draftToWorkout, moveItem, newDraft, suggestedDuration, validSet } from '../src/lib/draft'
 import { toCSV, toJSON } from '../src/lib/export'
 import { parseNum } from '../src/lib/format'
 import { type KV, Outbox, overlay } from '../src/lib/outbox'
@@ -26,6 +26,15 @@ describe('borrador', () => {
     const w = draftToWorkout(d)
     expect(w.sets).toHaveLength(1)
     expect(w.sets[0]).toMatchObject({ exercise_order: 2, set_number: 1 })
+  })
+  it('al reordenar ejercicios se guarda el orden nuevo', () => {
+    expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
+    expect(moveItem(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+    const d = newDraft(data, data.routines[0]!)
+    const moved = d.exercises.at(-1)!
+    moved.sets[0]!.done = true
+    const w = draftToWorkout({ ...d, exercises: moveItem(d.exercises, d.exercises.length - 1, 0) })
+    expect(w.sets[0]).toMatchObject({ exercise_id: moved.exercise_id, exercise_order: 1 })
   })
   it('rechaza lo que rechazaría la base de datos', () => {
     const s = { id: '1', type: 'working' as const, rir: null, done: true }
