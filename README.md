@@ -1,6 +1,8 @@
 # PRfit
 
-Aplicación web instalable para registrar entrenamientos de fuerza y cardio desde el móvil, con una mano y sin depender de la cobertura del gimnasio. Nació para sustituir mi bloc de notas.
+PRfit es una aplicación web para apuntar tus entrenamientos de fuerza desde el móvil y saber si estás progresando. El nombre viene de *Personal Record*, la mejor marca personal.
+
+Nació para sustituir mi bloc de notas. Un bloc guarda lo que hiciste, pero no te dice cuánto levantaste la última vez, si llevas semanas estancado o si ya toca subir peso. PRfit sí, y está pensada para usarse entre serie y serie, con una mano y sin depender de la cobertura del gimnasio.
 
 **[Probar la demo](https://prfit-ten.vercel.app/?demo)**: sin registro y con datos ficticios.
 
@@ -8,12 +10,21 @@ Aplicación web instalable para registrar entrenamientos de fuerza y cardio desd
 
 ## Qué hace
 
-- **Apuntar una serie en segundos.** Cada ejercicio se abre con el peso y las repeticiones de la última vez. Repetir una serie son dos toques: el RIR (repeticiones en reserva) y "Serie hecha".
-- **Rutinas flexibles.** Se pueden añadir o quitar ejercicios solo por hoy, sin tocar la plantilla, y crear ejercicios nuevos a mitad del entreno.
-- **Duración y peso total** de cada sesión, calculados mientras entrenas.
-- **Analítica.** Tonelaje semanal por grupo muscular, 1RM estimado por ejercicio y avisos de fatiga, bajada de rendimiento, estancamiento o margen para subir peso.
+- **Recuerda tu última sesión.** Cada ejercicio se abre con los pesos y las repeticiones de la última vez.
+- **Se adapta al día.** Puedes añadir, quitar o reordenar ejercicios durante el entreno sin cambiar tu rutina.
+- **Te avisa.** Detecta posible fatiga, bajadas de rendimiento, estancamientos y ejercicios listos para subir peso.
+- **Muestra tu progreso.** Gráficas del peso levantado cada semana por grupo muscular y del 1RM estimado de cada ejercicio, es decir, el peso máximo que podrías levantar una vez.
 - **Funciona sin conexión.** Los entrenos se guardan en el móvil y se suben al recuperar la red.
-- **Exportación** a CSV y JSON, lista para Pandas.
+- **Tus datos son tuyos.** Todo el historial se puede exportar a CSV y JSON.
+
+## Cómo funciona
+
+1. **Elige qué toca hoy.** Empieza una de tus rutinas, como «Pecho y Tríceps» o «Pierna», o un entreno libre. Cada rutina muestra cuándo la hiciste por última vez.
+2. **Apunta cada serie.** Peso y repeticiones ya vienen rellenos. Si repites lo de la última vez, son dos toques: el RIR y «Serie hecha». Si cambias el peso, las siguientes series que iban igual se actualizan solas.
+3. **Termina el entreno.** Verás la duración y el peso total levantado. También puedes añadir cardio y notas.
+4. **Revisa tu progreso.** En Historial puedes consultar y corregir cualquier entreno. En Analítica están los avisos y las gráficas.
+
+El **RIR** (repeticiones en reserva) es cuántas repeticiones más podrías haber hecho antes de fallar. Un RIR de 2 significa que te quedaban dos. Apuntarlo permite distinguir entre repetir una marca con margen y repetirla al límite.
 
 ## Tecnología
 
@@ -38,53 +49,3 @@ React, TypeScript, Vite, Tailwind CSS y Supabase (PostgreSQL y autenticación), 
 | Rendimiento a la baja | El 1RM estimado cae en cada sesión, al menos un 2 % en total |
 | Estancado | Ninguna de las 3 mejora más de un 1 % la sesión anterior a ellas |
 | Listo para subir | Mismo peso y repeticiones, y el RIR sube |
-
-## Ejecutarlo en local
-
-Hace falta Node 22 o superior.
-
-```bash
-git clone https://github.com/vsanchezarisa/gym-tracker.git
-cd gym-tracker
-npm install
-npm run dev
-```
-
-La demo funciona sin configurar nada, en `http://localhost:5173/?demo`. Los tests se ejecutan con `npm test`.
-
-### Con tu propia base de datos
-
-1. Crea un proyecto en [Supabase](https://supabase.com).
-2. En **SQL Editor**, ejecuta en orden los archivos de `supabase/migrations/`.
-3. En **Authentication > Users**, crea tu usuario y desactiva los registros nuevos en **Sign In / Providers**.
-4. Copia `.env.example` como `.env.local` y rellena la URL y la clave pública (`anon` o `publishable`). Nunca uses la `service_role`.
-
-La primera vez que entra cada usuario se cargan las rutinas y ejercicios de `src/data/catalog.ts`.
-
-Para desplegarlo en Vercel, importa el repositorio y añade esas dos variables de entorno.
-
-## Estructura
-
-| Ruta | Contenido |
-| --- | --- |
-| `supabase/migrations/` | Tablas, políticas RLS y funciones de guardado |
-| `src/lib/` | Lógica sin interfaz: analítica, borrador, cola de envío y exportación |
-| `src/data/` | Acceso a datos (Supabase y demo) y catálogo inicial |
-| `src/screens/`, `src/components/` | Interfaz |
-| `tests/` | Tests de analítica, sesión, sincronización, exportación y base de datos |
-| [`docs/especificacion.md`](docs/especificacion.md) | Documento inicial del que partió el proyecto |
-
-## Análisis con Pandas
-
-El CSV tiene una fila por serie. Los datos del entreno (duración, cardio y notas) se repiten en cada fila, así que hay que quedarse con una por `workout_id` antes de sumarlos.
-
-```python
-import pandas as pd
-
-df = pd.read_csv("entrenos-2026-01-31.csv", parse_dates=["date"])
-
-work = df[df.set_type == "working"]
-tonelaje = work.groupby([pd.Grouper(key="date", freq="W"), "muscle_group"]).volume_kg.sum().unstack()
-
-minutos = df.drop_duplicates("workout_id").duration_minutes.sum()
-```
