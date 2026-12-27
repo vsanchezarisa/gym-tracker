@@ -7,7 +7,7 @@ import { useGym } from '../data/store'
 import { lastPerformance, totalVolume } from '../lib/analytics'
 import { daysAgo, today } from '../lib/dates'
 import { cardioMinutes, completeSet, type Draft, draftExercise, type DraftExercise, type DraftSet, draftToWorkout, emptySet, suggestedDuration, validSet } from '../lib/draft'
-import { duration, int, kg, parseNum, setLabel } from '../lib/format'
+import { duration, int, kg, parseNum, rirLabel, setLabel } from '../lib/format'
 import { splitName } from './Train'
 
 type Pos = [exercise: number, set: number]
@@ -240,7 +240,7 @@ function SetDock({ set, name, onChange, onDone, onRemove, finishLabel, busy, onF
         <span className="w-8 text-sm text-dust">RIR</span>
         {[0, 1, 2, 3, 4].map((r) => (
           <button key={r} aria-pressed={set.rir === r} onClick={() => onChange({ rir: set.rir === r ? null : r })}
-            className={`h-12 flex-1 cursor-pointer rounded-lg text-lg font-semibold ${set.rir === r ? 'bg-chalk text-mat' : 'bg-steel'}`}>{r}</button>
+            className={`h-12 flex-1 cursor-pointer rounded-lg text-lg font-semibold ${set.rir === r ? 'bg-chalk text-mat' : 'bg-steel'}`}>{rirLabel(r)}</button>
         ))}
       </div>
       <div className="mt-2 flex gap-2">

@@ -1,4 +1,5 @@
 import { addDays, weekStart } from './dates'
+import { rirLabel } from './format'
 import type { Exercise, MuscleGroup, Workout, WorkoutSet } from './types'
 
 /** Más reciente primero; dos entrenos del mismo día se ordenan por hora de creación. */
@@ -120,9 +121,9 @@ export function detectAlert(sessions: ExerciseSession[]): Omit<ExerciseAlert, 'e
     const from = rirs[0]!
     const to = rirs[rirs.length - 1]!
     if (to < from && never((a, b) => b > a))
-      return { kind: 'fatigue', detail: `Mismo peso y reps, pero el RIR ha bajado de ${from} a ${to}` }
+      return { kind: 'fatigue', detail: `Mismo peso y reps, pero el RIR ha bajado de ${rirLabel(from)} a ${rirLabel(to)}` }
     if (to > from && never((a, b) => b < a))
-      return { kind: 'ready', detail: `Mismo peso y reps con el RIR subiendo de ${from} a ${to}: prueba a cargar más` }
+      return { kind: 'ready', detail: `Mismo peso y reps con el RIR subiendo de ${rirLabel(from)} a ${rirLabel(to)}: prueba a cargar más` }
   }
 
   if (last.every((s, i) => i === 0 || s.e1rm < last[i - 1]!.e1rm) && end.e1rm <= first.e1rm * 0.98) {

@@ -22,6 +22,9 @@ export function duration(min: number): string {
   return [h ? `${h} h` : '', m || !h ? `${m} min` : ''].filter(Boolean).join(' ')
 }
 
+/** El 4 es el tope de la escala y significa "4 o más". */
+export const rirLabel = (rir: number) => (rir >= 4 ? '4+' : String(rir))
+
 export function setLabel(s: { weight_kg: number; reps: number; rir: number | null }): string {
-  return `${kg(s.weight_kg)} × ${s.reps}${s.rir === null ? '' : ` @${s.rir}`}`
+  return `${kg(s.weight_kg)} × ${s.reps}${s.rir === null ? '' : ` @${rirLabel(s.rir)}`}`
 }
