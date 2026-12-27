@@ -1,4 +1,4 @@
-import { ChartLine, CloudOff, Dumbbell, History, ListChecks } from 'lucide-react'
+import { CalendarDays, ChartLine, CloudOff, Dumbbell, History, ListChecks } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ToastProvider } from './components/ui'
 import { demoRepo } from './data/demoRepo'
@@ -7,6 +7,7 @@ import { supabase, supabaseRepo } from './data/supabaseRepo'
 import type { Draft } from './lib/draft'
 import { readJSON } from './lib/outbox'
 import { AnalyticsScreen } from './screens/Analytics'
+import { CalendarScreen } from './screens/Calendar'
 import { HistoryScreen } from './screens/History'
 import { Login } from './screens/Login'
 import { RoutinesScreen } from './screens/Routines'
@@ -16,6 +17,7 @@ import { Train } from './screens/Train'
 const TABS = [
   ['entrenar', 'Entrenar', Dumbbell],
   ['historial', 'Historial', History],
+  ['calendario', 'Calendario', CalendarDays],
   ['analitica', 'Analítica', ChartLine],
   ['rutinas', 'Rutinas', ListChecks],
 ] as const
@@ -125,13 +127,14 @@ function Shell({ owner, onExit }: { owner: string; onExit: () => void }) {
       {inSession ? <Session draft={draft} setDraft={setDraft} /> : (
         <main key={tab} className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-6">
           {tab === 'historial' ? <HistoryScreen draft={draft} setDraft={setDraft} />
+            : tab === 'calendario' ? <CalendarScreen />
             : tab === 'analitica' ? <AnalyticsScreen />
             : tab === 'rutinas' ? <RoutinesScreen onSignOut={isDemo ? undefined : onExit} />
             : <Train draft={draft} setDraft={setDraft} />}
         </main>
       )}
 
-      <nav aria-label="Principal" className="grid shrink-0 grid-cols-4 border-t border-steel bg-rack pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Principal" className="grid shrink-0 grid-cols-5 border-t border-steel bg-rack pb-[env(safe-area-inset-bottom)]">
         {TABS.map(([id, label, Icon]) => (
           <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}
             className={`flex min-h-15 flex-col items-center justify-center gap-1 text-xs font-medium ${tab === id ? 'text-plate' : 'text-dust'}`}>

@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { Field, Plate, useAction } from '../components/ui'
+import { plateAt } from '../lib/colors'
 import { supabase } from '../data/supabaseRepo'
 
 export function Login({ onDemo }: { onDemo: () => void }) {
@@ -21,7 +22,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     <main className="flex h-full flex-col justify-end overflow-y-auto overflow-x-hidden px-4 pb-[calc(env(safe-area-inset-bottom)+24px)]">
       <div className="relative min-h-40 flex-1">
         {[150, 75, 0].map((left, i) => (
-          <div key={left} className="absolute inset-y-0" style={{ left }}><Plate index={2 - i} className="absolute top-1/2 w-52 max-w-none -translate-y-1/2" /></div>
+          <div key={left} className="absolute inset-y-0" style={{ left }}><Plate color={plateAt(2 - i)} className="absolute top-1/2 w-52 max-w-none -translate-y-1/2" /></div>
         ))}
       </div>
       <h1 className="wide text-4xl leading-none">PRfit</h1>

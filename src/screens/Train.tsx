@@ -2,6 +2,7 @@ import { Play, Plus } from 'lucide-react'
 import { go } from '../App'
 import { Plate, Title } from '../components/ui'
 import { useGym } from '../data/store'
+import { routineColors } from '../lib/colors'
 import { daysAgo } from '../lib/dates'
 import { type Draft, lastWorkoutOf, newDraft } from '../lib/draft'
 import type { Routine } from '../lib/types'
@@ -15,6 +16,7 @@ export function splitName(name: string): [string, string | null] {
 export function Train({ draft, setDraft }: { draft: Draft | null; setDraft: (d: Draft) => void }) {
   const { data } = useGym()
   const routines = data.routines.filter((r) => !r.archived).sort((a, b) => a.position - b.position)
+  const colors = routineColors(routines)
   const start = (r: Routine | null) => {
     setDraft(newDraft(data, r))
     go('sesion')
@@ -33,13 +35,13 @@ export function Train({ draft, setDraft }: { draft: Draft | null; setDraft: (d: 
           </span>
         </button>
       )}
-      {routines.map((r, i) => {
+      {routines.map((r) => {
         const [name, detail] = splitName(r.name)
         const last = lastWorkoutOf(data.workouts, r.id)
         return (
           <button key={r.id} disabled={!!draft} onClick={() => start(r)}
             className="relative min-h-24 flex-1 cursor-pointer overflow-hidden rounded-xl bg-rack py-3 pr-28 pl-4 text-left transition-transform active:scale-[.98] disabled:cursor-default disabled:opacity-45">
-            <Plate index={i} className="absolute top-1/2 -right-12 w-36 -translate-y-1/2" />
+            <Plate color={colors.get(r.id)!} className="absolute top-1/2 -right-12 w-36 -translate-y-1/2" />
             <span className="wide block text-xl leading-tight">{name}</span>
             {detail && <span className="block text-sm">{detail}</span>}
             <span className="mt-0.5 block text-sm text-dust">{last ? `Última vez ${daysAgo(last.date)}` : 'Aún sin entrenar'}</span>

@@ -99,13 +99,10 @@ export const Title = ({ children }: { children: ReactNode }) => <h1 className="w
 
 // ───────────── Disco ─────────────
 
-// Colores oficiales de los discos de halterofilia: 25, 20, 15, 10 y 5 kg.
-const PLATES = ['#d8343c', '#2f6fde', '#f5c531', '#2e9e5b', '#eef2f3']
-
-export function Plate({ index, className }: { index: number; className?: string }) {
+export function Plate({ color, className }: { color: string; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden className={className}>
-      <circle cx="50" cy="50" r="50" fill={PLATES[index % PLATES.length]} />
+      <circle cx="50" cy="50" r="50" fill={color} />
       <circle cx="50" cy="50" r="39" fill="none" stroke="#17212b" strokeOpacity=".35" strokeWidth="2.5" />
       <circle cx="50" cy="50" r="18" fill="#c9d3da" />
       <circle cx="50" cy="50" r="8" fill="#17212b" />

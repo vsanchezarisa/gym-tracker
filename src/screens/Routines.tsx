@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, ChevronRight, Plus, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { ExerciseForm, ExercisePicker, newExercise } from '../components/exercises'
-import { Confirm, Field, IconButton, Sheet, Title, useAction, useToast } from '../components/ui'
+import { Confirm, Field, IconButton, Plate, Sheet, Title, useAction, useToast } from '../components/ui'
 import { useGym } from '../data/store'
+import { freeColor, PLATES, routineColors } from '../lib/colors'
 import { type Exercise, MUSCLE_GROUPS, type Routine } from '../lib/types'
 
 export function RoutinesScreen({ onSignOut }: { onSignOut?: () => void }) {
@@ -11,6 +12,7 @@ export function RoutinesScreen({ onSignOut }: { onSignOut?: () => void }) {
   const [exercise, setExercise] = useState<Exercise | null>(null)
   const [leaving, setLeaving] = useState(false)
   const routines = data.routines.filter((r) => !r.archived).sort((a, b) => a.position - b.position)
+  const colors = routineColors(routines)
   const active = data.exercises.filter((e) => !e.archived)
   const row = 'flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 border-b border-steel py-2 text-left font-medium'
 
@@ -20,12 +22,13 @@ export function RoutinesScreen({ onSignOut }: { onSignOut?: () => void }) {
       <div className="mt-2">
         {routines.map((r) => (
           <button key={r.id} className={row} onClick={() => setRoutine(r)}>
-            <span>{r.name}<span className="block text-sm font-normal text-dust">{r.exercise_ids.length} ejercicios</span></span>
+            <Plate color={colors.get(r.id)!} className="size-8 shrink-0" />
+            <span className="flex-1">{r.name}<span className="block text-sm font-normal text-dust">{r.exercise_ids.length} ejercicios</span></span>
             <ChevronRight size={20} className="shrink-0 text-dust" />
           </button>
         ))}
       </div>
-      <button className="btn btn-soft mt-4 w-full" onClick={() => setRoutine({ id: crypto.randomUUID(), name: '', position: Math.max(-1, ...data.routines.map((r) => r.position)) + 1, archived: false, exercise_ids: [] })}><Plus size={20} />Nueva rutina</button>
+      <button className="btn btn-soft mt-4 w-full" onClick={() => setRoutine({ id: crypto.randomUUID(), name: '', position: Math.max(-1, ...data.routines.map((r) => r.position)) + 1, color: freeColor(data.routines), archived: false, exercise_ids: [] })}><Plus size={20} />Nueva rutina</button>
 
       <h2 className="wide mt-10 text-xl">Ejercicios</h2>
       <button className="btn btn-soft mt-3 w-full" onClick={() => setExercise(newExercise())}><Plus size={20} />Nuevo ejercicio</button>
@@ -53,6 +56,7 @@ function RoutineForm({ initial, onClose }: { initial: Routine; onClose: () => vo
   const { busy, run } = useAction()
   const active = new Map(data.exercises.filter((e) => !e.archived).map((e) => [e.id, e.name]))
   const [name, setName] = useState(initial.name)
+  const [color, setColor] = useState(() => routineColors(data.routines).get(initial.id) ?? initial.color ?? freeColor(data.routines))
   const [ids, setIds] = useState(() => initial.exercise_ids.filter((id) => active.has(id)))
   const [view, setView] = useState<'form' | 'pick' | 'delete'>('form')
   const exists = data.routines.some((r) => r.id === initial.id)
@@ -65,12 +69,23 @@ function RoutineForm({ initial, onClose }: { initial: Routine; onClose: () => vo
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    void run(async () => { await saveRoutine({ ...initial, name: name.trim(), exercise_ids: ids }); toast('Rutina guardada'); onClose() })
+    void run(async () => { await saveRoutine({ ...initial, name: name.trim(), color, exercise_ids: ids }); toast('Rutina guardada'); onClose() })
   }
   return (
     <Sheet title={exists ? 'Editar rutina' : 'Nueva rutina'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-3">
         <Field label="Nombre"><input className="field" required maxLength={60} pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <fieldset>
+          <legend className="mb-1 text-sm text-dust">Color del disco (en Entrenar y en el calendario)</legend>
+          <div className="grid grid-cols-5 justify-items-center gap-y-2">
+            {PLATES.map((p) => (
+              <label key={p.color} title={p.name} className="cursor-pointer rounded-full border-3 border-transparent p-0.5 has-checked:border-chalk has-focus-visible:outline-3 has-focus-visible:outline-plate">
+                <input type="radio" name="color" aria-label={p.name} className="sr-only" checked={color === p.color} onChange={() => setColor(p.color)} />
+                <Plate color={p.color} className="size-10" />
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <ol>
           {ids.map((id, i) => (
             <li key={id} className="flex items-center border-b border-steel/60">

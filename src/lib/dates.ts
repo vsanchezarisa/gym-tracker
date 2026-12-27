@@ -25,6 +25,23 @@ export function weekStart(iso: string): string {
   return addDays(iso, -((parseDate(iso).getDay() + 6) % 7))
 }
 
+/** Suma meses a un mes YYYY-MM. */
+export function addMonths(month: string, n: number): string {
+  const d = parseDate(`${month}-01`)
+  d.setMonth(d.getMonth() + n)
+  return toISODate(d).slice(0, 7)
+}
+
+/** Días de un mes YYYY-MM para una rejilla que empieza en lunes: null son los huecos antes del día 1. */
+export function monthGrid(month: string): (string | null)[] {
+  const first = parseDate(`${month}-01`)
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return [
+    ...Array.from({ length: (first.getDay() + 6) % 7 }, () => null),
+    ...Array.from({ length: days }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  ]
+}
+
 const fmt = (o: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('es-ES', o)
   return (iso: string) => f.format(parseDate(iso))

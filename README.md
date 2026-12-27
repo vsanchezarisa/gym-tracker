@@ -11,7 +11,8 @@ Nació para sustituir mi bloc de notas. Un bloc guarda lo que hiciste, pero no t
 ## Qué hace
 
 - **Recuerda tu última sesión.** Cada ejercicio se abre con los pesos y las repeticiones de la última vez.
-- **Se adapta al día.** Puedes añadir, quitar o reordenar ejercicios durante el entreno sin cambiar tu rutina.
+- **Se adapta al día.** Puedes añadir, quitar o reordenar ejercicios durante el entreno sin cambiar tu rutina. El panel para apuntar se esconde deslizándolo hacia abajo.
+- **Enseña tu constancia.** Un calendario marca los días que has entrenado, con el color que elijas para cada rutina.
 - **Te avisa.** Detecta posible fatiga, bajadas de rendimiento, estancamientos y ejercicios listos para subir peso.
 - **Muestra tu progreso.** Gráficas del peso levantado cada semana por grupo muscular y del 1RM estimado de cada ejercicio, es decir, el peso máximo que podrías levantar una vez.
 - **Funciona sin conexión.** Los entrenos se guardan en el móvil y se suben al recuperar la red.
@@ -22,7 +23,7 @@ Nació para sustituir mi bloc de notas. Un bloc guarda lo que hiciste, pero no t
 1. **Elige qué toca hoy.** Empieza una de tus rutinas, como «Pecho y Tríceps» o «Pierna», o un entreno libre. Cada rutina muestra cuándo la hiciste por última vez.
 2. **Apunta cada serie.** Peso y repeticiones ya vienen rellenos. Si repites lo de la última vez, son dos toques: el RIR y «Serie hecha». Si cambias el peso, las siguientes series que iban igual se actualizan solas.
 3. **Termina el entreno.** Verás la duración y el peso total levantado. También puedes añadir cardio y notas.
-4. **Revisa tu progreso.** En Historial puedes consultar y corregir cualquier entreno. En Analítica están los avisos y las gráficas.
+4. **Revisa tu progreso.** En Historial puedes consultar y corregir cualquier entreno. En Calendario ves qué días has ido. En Analítica están los avisos y las gráficas.
 
 El **RIR** (repeticiones en reserva) es cuántas repeticiones más podrías haber hecho antes de fallar. Un RIR de 2 significa que te quedaban dos. Apuntarlo permite distinguir entre repetir una marca con margen y repetirla al límite.
 

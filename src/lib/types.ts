@@ -20,6 +20,8 @@ export interface Routine {
   id: string
   name: string
   position: number
+  /** Disco con el que se pinta, #rrggbb. null = según su orden */
+  color: string | null
   archived: boolean
   exercise_ids: string[]
 }

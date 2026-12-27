@@ -2,12 +2,13 @@ import { ChevronDown, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { go } from '../App'
 import { Confirm, Title, useAction, useToast } from '../components/ui'
+import { WorkoutDetail } from '../components/workout'
 import { useGym } from '../data/store'
 import { byNewest, totalVolume } from '../lib/analytics'
 import { longDate, monthName, today } from '../lib/dates'
-import { type Draft, draftFromWorkout, groupSets } from '../lib/draft'
+import { type Draft, draftFromWorkout } from '../lib/draft'
 import { download, toCSV, toJSON } from '../lib/export'
-import { duration, int, setLabel } from '../lib/format'
+import { duration, int } from '../lib/format'
 import type { Workout } from '../lib/types'
 import { splitName } from './Train'
 
@@ -68,20 +69,7 @@ export function HistoryScreen({ draft, setDraft }: { draft: Draft | null; setDra
                 {isOpen && (
                   <div className="pb-4 pl-12">
                     <p className="text-sm text-dust first-letter:uppercase">{longDate(w.date)}</p>
-                    <dl className="mt-2 grid grid-cols-2 gap-3">
-                      <div><dt className="text-sm text-dust">Duración</dt><dd className="wide text-xl">{w.duration_minutes ? duration(w.duration_minutes) : 'Sin apuntar'}</dd></div>
-                      <div><dt className="text-sm text-dust">Peso total</dt><dd className="wide text-xl">{int(volume)} kg</dd></div>
-                    </dl>
-                    {groupSets(w).map((g) => (
-                      <div key={g.exercise_id} className="mt-2">
-                        <h3 className="text-sm font-semibold">{names.get(g.exercise_id)}</h3>
-                        <ul className="flex flex-wrap gap-x-4 text-sm tabular-nums">
-                          {g.sets.map((s) => <li key={s.id} className={s.set_type === 'warmup' ? 'text-dust' : ''}>{setLabel(s)}{s.set_type === 'warmup' && ' (cal.)'}</li>)}
-                        </ul>
-                      </div>
-                    ))}
-                    {(w.cardio_minutes || w.cardio_notes) && <p className="mt-2 text-sm">Cardio: {[w.cardio_minutes && `${w.cardio_minutes} min`, w.cardio_notes].filter(Boolean).join(', ')}</p>}
-                    {w.general_notes && <p className="mt-2 text-sm">{w.general_notes}</p>}
+                    <WorkoutDetail workout={w} names={names} />
                     <div className="mt-3 flex gap-2">
                       <button className="btn btn-soft" onClick={() => edit(w)}>Corregir</button>
                       <button className="btn text-bad" onClick={() => setDeleting(w)}>Borrar</button>

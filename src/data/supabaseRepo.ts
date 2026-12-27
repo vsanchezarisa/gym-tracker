@@ -49,7 +49,7 @@ async function all<T>(table: string, columns: string, orderBy: string[]): Promis
 async function fetchAll(): Promise<GymData> {
   const [exercises, routines, links, workouts, sets] = await Promise.all([
     all<Exercise>('exercises', 'id,name,muscle_group,notes,archived', ['name', 'id']),
-    all<Omit<Routine, 'exercise_ids'>>('routines', 'id,name,position,archived', ['position', 'id']),
+    all<Omit<Routine, 'exercise_ids'>>('routines', 'id,name,position,color,archived', ['position', 'id']),
     all<{ routine_id: string; exercise_id: string }>('routine_exercises', 'routine_id,exercise_id', ['routine_id', 'position', 'exercise_id']),
     all<Omit<Workout, 'sets'>>('workouts', 'id,date,routine_id,duration_minutes,cardio_minutes,cardio_notes,general_notes,created_at', ['date', 'id']),
     all<WorkoutSet & { workout_id: string }>('workout_sets', 'id,workout_id,exercise_id,exercise_order,set_number,set_type,weight_kg,reps,rir', ['id']),

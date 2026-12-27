@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { buildCatalog } from '../src/data/catalog'
+import { plateAt } from '../src/lib/colors'
 import { MUSCLE_GROUPS } from '../src/lib/types'
 
 const ANA = '00000000-0000-0000-0000-00000000000a'
@@ -115,4 +116,22 @@ it('0003 actualiza el catálogo de una cuenta existente sin perder sus series', 
   ].sort())
   for (const name of active) expect(seed.exercises.map((e) => e.name)).toContain(name)
   expect(await count(CAI, 'workout_sets')).toBe(1)
+})
+
+it('0004 fija el color que ya tenía cada rutina y guarda el que elijas', async () => {
+  const DAN = '00000000-0000-0000-0000-00000000000d'
+  await pg.query('insert into auth.users values ($1)', [DAN])
+  const ids = Array.from({ length: 6 }, () => crypto.randomUUID())
+  const save = (i: number, extra = {}) => as(DAN, 'select save_routine($1)', [JSON.stringify({ id: ids[i], name: `R${i}`, position: i, exercise_ids: [], ...extra })])
+  const colors = async () => (await as<{ color: string | null }>(DAN, 'select color from routines order by position')).map((r) => r.color)
+  for (let i = 0; i < 6; i++) await save(i)
+
+  for (let i = 0; i < 2; i++) await pg.exec(readFileSync('supabase/migrations/0004_color_rutinas.sql', 'utf8'))
+  const before = [0, 1, 2, 3, 4, 0].map(plateAt)
+  expect(await colors()).toEqual(before)
+
+  await save(5, { color: plateAt(8) })
+  await save(0) // app antigua, sin color
+  expect(await colors()).toEqual([...before.slice(0, 5), plateAt(8)])
+  await expect(save(1, { color: 'rojo' })).rejects.toThrow(/check constraint/)
 })

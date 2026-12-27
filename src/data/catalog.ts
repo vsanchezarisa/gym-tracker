@@ -1,3 +1,4 @@
+import { plateAt } from '../lib/colors'
 import type { Exercise, MuscleGroup, Routine } from '../lib/types'
 
 /** Catálogo inicial. Se usa para tu cuenta la primera vez que entras y para el modo demo. */
@@ -56,7 +57,7 @@ export function buildCatalog(id: () => string = () => crypto.randomUUID()): { ex
   )
   const byName = new Map(exercises.map((e) => [e.name, e.id]))
   const routines = ROUTINES.map(([name, list], position): Routine => ({
-    id: id(), name, position, archived: false,
+    id: id(), name, position, color: plateAt(position), archived: false,
     exercise_ids: list.map((n) => {
       const found = byName.get(n)
       if (!found) throw new Error(`Falta en el catálogo: ${n}`)
