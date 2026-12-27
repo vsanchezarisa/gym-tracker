@@ -12,8 +12,8 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
       manifest: {
-        name: 'Gym Tracker',
-        short_name: 'Gym',
+        name: 'PRfit',
+        short_name: 'PRfit',
         description: 'Registro y analítica de entrenamiento',
         lang: 'es',
         display: 'standalone',

@@ -1,4 +1,4 @@
-# Gym Tracker
+# PRfit
 
 Aplicación web instalable para registrar entrenamientos de fuerza y cardio desde el móvil, con una mano y sin depender de la cobertura del gimnasio. Nació para sustituir mi bloc de notas.
 

@@ -1,4 +1,4 @@
-# Proyecto: App Personal de Registro y Analítica de Entrenamiento (Gym Tracker PWA)
+# Proyecto: App Personal de Registro y Analítica de Entrenamiento (PRfit PWA)
 
 ## 1. Contexto y objetivo
 Quiero desarrollar una aplicación web progresiva (PWA) enfocada a móvil para sustituir mi bloc de notas actual (donde solo apunto PRs aislados) por un registro diario estructurado de mis entrenamientos de fuerza y cardio.
