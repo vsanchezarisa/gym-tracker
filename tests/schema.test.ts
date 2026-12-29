@@ -135,3 +135,23 @@ it('0004 fija el color que ya tenía cada rutina y guarda el que elijas', async 
   expect(await colors()).toEqual([...before.slice(0, 5), plateAt(8)])
   await expect(save(1, { color: 'rojo' })).rejects.toThrow(/check constraint/)
 })
+
+it('0005 guarda los drops, acepta series sin ellos y rechaza los que no valen', async () => {
+  const EVA = '00000000-0000-0000-0000-00000000000e'
+  await pg.query('insert into auth.users values ($1)', [EVA])
+  const exercise_id = crypto.randomUUID()
+  await as(EVA, `insert into exercises (id, name, muscle_group) values ($1, 'Curl', 'Bíceps')`, [exercise_id])
+  for (let i = 0; i < 2; i++) await pg.exec(readFileSync('supabase/migrations/0005_drop_sets.sql', 'utf8'))
+
+  const id = crypto.randomUUID()
+  const save = (...drops: unknown[]) => as(EVA, 'select save_workout($1)', [JSON.stringify({
+    ...workout, id, routine_id: null,
+    sets: drops.map((d, i) => ({ ...workout.sets[0]!, id: crypto.randomUUID(), exercise_id, set_number: i + 1, drops: d })),
+  })])
+  const good = [{ weight_kg: 62.5, reps: 6 }, { weight_kg: 0, reps: 10 }]
+  await save(good, null, undefined) // undefined: app antigua, que no manda el campo
+  expect((await as(EVA, 'select drops from workout_sets order by set_number')).map((r) => r.drops)).toEqual([good, null, null])
+  for (const bad of [[], {}, [{ weight_kg: 60 }], [{ weight_kg: 60, reps: 0 }], [good[0], { weight_kg: -1, reps: 5 }], [{ weight_kg: 'x', reps: 5 }]])
+    await expect(save(bad), JSON.stringify(bad)).rejects.toThrow()
+  expect(await count(EVA, 'workout_sets')).toBe(3)
+})

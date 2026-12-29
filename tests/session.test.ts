@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildDemoData } from '../src/data/demoData'
-import { completeSet, draftFromWorkout, draftToWorkout, moveItem, newDraft, suggestedDuration, validSet } from '../src/lib/draft'
+import { completeSet, draftExercise, draftFromWorkout, draftToWorkout, moveItem, newDraft, nextDrop, suggestedDuration, validSet } from '../src/lib/draft'
 import { toCSV, toJSON } from '../src/lib/export'
-import { parseNum } from '../src/lib/format'
+import { parseNum, setLabel } from '../src/lib/format'
 import { type KV, Outbox, overlay } from '../src/lib/outbox'
 import { today } from '../src/lib/dates'
 import type { Workout } from '../src/lib/types'
@@ -40,7 +40,20 @@ describe('borrador', () => {
     const s = { id: '1', type: 'working' as const, rir: null, done: true }
     expect(validSet({ ...s, weight: '80', reps: '0' })).toBeNull()
     expect(validSet({ ...s, weight: '80', reps: '7,5' })).toBeNull()
-    expect(validSet({ ...s, weight: '0', reps: '8' })).toEqual({ weight_kg: 0, reps: 8 })
+    expect(validSet({ ...s, weight: '0', reps: '8' })).toEqual({ weight_kg: 0, reps: 8, rir: null, drops: null })
+  })
+  it('un drop set se guarda sin RIR, se precarga la próxima vez y no admite bajadas a medias', () => {
+    const d = newDraft(data, null)
+    const id = data.exercises[0]!.id
+    const set = { id: '1', type: 'working' as const, weight: '80', reps: '8', rir: 2, done: true, drops: [{ weight: '62,5', reps: '6' }] }
+    const w = draftToWorkout({ ...d, exercises: [{ exercise_id: id, sets: [set] }] })
+    expect(w.sets[0]).toMatchObject({ weight_kg: 80, reps: 8, rir: null, drops: [{ weight_kg: 62.5, reps: 6 }] })
+    expect(setLabel(w.sets[0]!).replaceAll('\u00a0', ' ')).toBe('80 × 8 → 62,5 × 6')
+    expect(draftExercise({ ...data, workouts: [w] }, id, { id: 'otro', date: w.date }).sets[0]).toMatchObject({ drops: set.drops, done: false })
+    expect(validSet({ ...set, drops: [...set.drops, { weight: '', reps: '6' }] })).toBeNull()
+  })
+  it('propone un 20 % menos para la siguiente bajada', () => {
+    expect(['80', '82,5', '10', '1', '0', ''].map((weight) => nextDrop({ weight, reps: '8' }).weight)).toEqual(['62,5', '65', '8', '0,5', '0', ''])
   })
   it('editar y volver a guardar sin cambios no altera el entreno', () => {
     for (const w of data.workouts) expect(draftToWorkout(draftFromWorkout(w))).toEqual(w)
@@ -78,7 +91,7 @@ describe('exportación', () => {
     expect(csv).toContain('"dijo ""hola"", y\nsalto"')
     const lines = csv.replace('y\nsalto', 'y salto').trimEnd().split('\n')
     expect(lines).toHaveLength(1 + data.workouts[0]!.sets.length + 1)
-    expect(lines.find((l) => l.includes(',Press plano en smith,'))!.split(',')).toHaveLength(17)
+    expect(lines.find((l) => l.includes(',Press plano en smith,'))!.split(',')).toHaveLength(18)
     expect(lines.find((l) => l.startsWith('c,'))).toMatch(/Tríceps,{12}30,/)
   })
   it('JSON completo', () => expect(JSON.parse(toJSON(data)).workouts).toHaveLength(data.workouts.length))

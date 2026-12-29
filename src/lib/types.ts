@@ -5,7 +5,14 @@ export const MUSCLE_GROUPS = [
 ] as const
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
 
+/** `warmup` ya no se puede apuntar, pero sigue en entrenos antiguos. */
 export type SetType = 'warmup' | 'working'
+
+/** Una bajada de peso dentro de un drop set. */
+export interface Drop {
+  weight_kg: number
+  reps: number
+}
 
 export interface Exercise {
   id: string
@@ -35,6 +42,8 @@ export interface WorkoutSet {
   weight_kg: number
   reps: number
   rir: number | null
+  /** Bajadas tras el peso inicial. Sin ellas (null, o ausente en copias antiguas) es una serie normal */
+  drops?: Drop[] | null
 }
 
 /** `workouts` + sus `workout_sets`. */

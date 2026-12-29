@@ -7,7 +7,7 @@ export function byNewest(a: Workout, b: Workout): number {
   return b.date.localeCompare(a.date) || Date.parse(b.created_at) - Date.parse(a.created_at)
 }
 
-/** Series de la última vez que se hizo el ejercicio, antes del entreno indicado. */
+/** Series de la última vez que se hizo el ejercicio, antes del entreno indicado. Sin calentamientos antiguos. */
 export function lastPerformance(
   workouts: Workout[],
   exerciseId: string,
@@ -15,7 +15,7 @@ export function lastPerformance(
 ): { date: string; sets: WorkoutSet[] } | null {
   for (const w of [...workouts].sort(byNewest)) {
     if (w.id === before.id || w.date > before.date) continue
-    const sets = w.sets.filter((s) => s.exercise_id === exerciseId)
+    const sets = working(w).filter((s) => s.exercise_id === exerciseId)
     if (sets.length) return { date: w.date, sets: sets.sort((a, b) => a.set_number - b.set_number) }
   }
   return null
@@ -25,9 +25,13 @@ const working = (w: Workout) => w.sets.filter((s) => s.set_type === 'working')
 
 // ───────────── Tonelaje ─────────────
 
-/** Peso total levantado: kg × reps, sin contar el calentamiento. */
-export const totalVolume = (sets: Pick<WorkoutSet, 'set_type' | 'weight_kg' | 'reps'>[]) =>
-  sets.reduce((t, s) => t + (s.set_type === 'working' ? s.weight_kg * s.reps : 0), 0)
+/** kg × reps de una serie, con las bajadas si es un drop set. */
+export const setVolume = (s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'drops'>) =>
+  (s.drops ?? []).reduce((t, d) => t + d.weight_kg * d.reps, s.weight_kg * s.reps)
+
+/** Peso total levantado, sin contar el calentamiento. */
+export const totalVolume = (sets: Pick<WorkoutSet, 'set_type' | 'weight_kg' | 'reps' | 'drops'>[]) =>
+  sets.reduce((t, s) => t + (s.set_type === 'working' ? setVolume(s) : 0), 0)
 
 export interface WeekVolume {
   week: string
@@ -50,7 +54,7 @@ export function weeklyVolume(workouts: Workout[], exercises: Exercise[], weeks: 
     for (const s of working(w)) {
       const m = muscle.get(s.exercise_id)
       if (!m) continue
-      const v = s.weight_kg * s.reps
+      const v = setVolume(s)
       bucket.total += v
       bucket.byMuscle[m] = (bucket.byMuscle[m] ?? 0) + v
     }
@@ -62,7 +66,7 @@ export function weeklyVolume(workouts: Workout[], exercises: Exercise[], weeks: 
 
 /**
  * Epley usando las repeticiones que podrías haber hecho (reps + RIR).
- * Sin RIR apuntado se asume 0, que es la estimación prudente.
+ * Sin RIR apuntado se asume 0, que es la estimación prudente. De un drop set solo cuenta el peso inicial.
  */
 export function e1rm(s: Pick<WorkoutSet, 'weight_kg' | 'reps' | 'rir'>): number {
   const possible = s.reps + (s.rir ?? 0)

@@ -7,7 +7,7 @@ import { Confirm, Field, IconButton, Sheet, useAction, useToast } from '../compo
 import { useGym } from '../data/store'
 import { lastPerformance, totalVolume } from '../lib/analytics'
 import { daysAgo, today } from '../lib/dates'
-import { cardioMinutes, completeSet, type Draft, draftExercise, type DraftExercise, type DraftSet, draftToWorkout, emptySet, moveItem, suggestedDuration, validSet } from '../lib/draft'
+import { cardioMinutes, completeSet, type Draft, draftExercise, type DraftDrop, type DraftExercise, type DraftSet, draftToWorkout, emptySet, MAX_DROPS, moveItem, nextDrop, suggestedDuration, validSet } from '../lib/draft'
 import { duration, int, kg, parseNum, rirLabel, setLabel } from '../lib/format'
 import { splitName } from './Train'
 
@@ -156,16 +156,16 @@ export function Session({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft
                   {ex.sets.map((s, i) => {
                     const on = pos?.[0] === e && pos[1] === i
                     const v = validSet(s)
-                    const prev = ref?.sets[i]
                     const n = ex.sets.slice(0, i + 1).filter((x) => x.type === 'working').length
+                    const prev = s.type === 'working' ? ref?.sets[n - 1] : undefined
                     return (
                       <li key={s.id} className="border-b border-mat last:border-0">
                         <button ref={on ? selectedRow : undefined} aria-pressed={on} onClick={() => select([e, i])}
                           className={`flex min-h-12 w-full cursor-pointer items-center gap-3 border-l-4 px-3 text-left tabular-nums ${on ? 'border-plate bg-steel' : 'border-transparent'}`}>
                           <span className="w-5 text-sm text-dust">{s.type === 'warmup' ? <abbr title="Calentamiento" className="no-underline">C</abbr> : n}</span>
-                          <span className={`flex-1 ${s.done ? 'font-semibold' : 'text-dust'}`}>{v ? setLabel({ ...v, rir: s.rir }) : 'Sin rellenar'}</span>
-                          <span className="text-sm text-dust">{prev ? setLabel(prev) : ''}</span>
-                          <span className="w-5">{s.done && <Check size={20} aria-label="Hecha" className="text-good" />}</span>
+                          <span className={`min-w-0 flex-1 py-1 ${s.done ? 'font-semibold' : 'text-dust'}`}>{v ? setLabel(v) : 'Sin rellenar'}</span>
+                          <span className="max-w-[45%] py-1 text-right text-sm text-dust">{prev ? setLabel(prev) : ''}</span>
+                          <span className="w-5 shrink-0">{s.done && <Check size={20} aria-label="Hecha" className="text-good" />}</span>
                         </button>
                       </li>
                     )
@@ -241,7 +241,7 @@ function FinishSheet({ draft, volume, done, left, busy, onClose, onSave }: {
   return (
     <Sheet title={draft.editing ? 'Guardar cambios' : 'Resumen del entreno'} onClose={onClose}>
       <p><span className="wide text-4xl tabular-nums">{int(volume)} kg</span> <span className="text-dust">levantados en total</span></p>
-      <p className="mt-1 mb-4 text-sm text-dust">{done} {done === 1 ? 'serie hecha' : 'series hechas'}. El calentamiento no suma peso.</p>
+      <p className="mt-1 mb-4 text-sm text-dust">{done} {done === 1 ? 'serie hecha' : 'series hechas'}</p>
       <Field label="Duración en minutos (puedes corregirla)">
         <input className="field" inputMode="numeric" value={minutes} placeholder="Sin apuntar" onChange={(e) => setMinutes(e.target.value)} />
       </Field>
@@ -317,7 +317,39 @@ function SetDock({ set, label, name, open, onOpen, onOpened, onChange, onDone, o
   onChange: (p: Partial<DraftSet>) => void; onDone: () => void; onRemove: () => void
   finishLabel: string; busy: boolean; onFinish: () => void
 }) {
-  const warmup = set.type === 'warmup'
+  const drops = set.drops ?? []
+  const isDrop = drops.length > 0
+  /** Qué parte de la serie editan los controles: 0 es el peso inicial; 1, la primera bajada… */
+  const [part, setPart] = useState(0)
+  /** Bajadas al desactivar el drop set, por si ha sido sin querer. */
+  const removed = useRef<DraftDrop[]>([])
+  const chip = useRef<HTMLDivElement>(null)
+  useEffect(() => { chip.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [part, drops.length])
+  const load = drops[part - 1] ?? set
+  const partLabel = part ? `Drop ${part}: ` : ''
+  const editLoad = (p: Partial<DraftDrop>) =>
+    onChange(part ? { drops: drops.map((d, i) => (i === part - 1 ? { ...d, ...p } : d)) } : p)
+  const toggleDrop = () => {
+    if (isDrop) {
+      removed.current = drops
+      onChange({ drops: undefined })
+      setPart(0)
+      return
+    }
+    onChange({ type: 'working', drops: removed.current.length ? removed.current : [nextDrop(set)] })
+    // Con la serie inicial ya rellena, lo que queda por apuntar es la bajada.
+    setPart(set.weight && set.reps ? 1 : 0)
+  }
+  const addDrop = () => {
+    onChange({ drops: [...drops, nextDrop(drops[drops.length - 1] ?? set)] })
+    setPart(drops.length + 1)
+  }
+  const removeDrop = () => {
+    const left = drops.filter((_, i) => i !== part - 1)
+    onChange({ drops: left.length ? left : undefined })
+    removed.current = []
+    setPart(Math.min(part, left.length))
+  }
   const v = validSet(set)
   const { shown, full, content, props } = useDockSwipe(open, onOpen)
   return (
@@ -327,7 +359,7 @@ function SetDock({ set, label, name, open, onOpen, onOpened, onChange, onDone, o
         {!open && (
           <span className="flex min-h-11 items-center gap-3 pb-1">
             <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
-            <span className="shrink-0 text-sm text-dust tabular-nums">{label}{v && `: ${setLabel({ ...v, rir: set.rir })}`}</span>
+            <span className="max-w-[65%] shrink-0 truncate text-sm text-dust tabular-nums">{label}{v && `: ${setLabel(v)}`}</span>
             <ChevronUp size={20} className="shrink-0 text-plate" />
           </span>
         )}
@@ -335,8 +367,8 @@ function SetDock({ set, label, name, open, onOpen, onOpened, onChange, onDone, o
       {open && (
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 flex-1 truncate font-semibold">{name}</p>
-          <button aria-pressed={warmup} onClick={() => onChange({ type: warmup ? 'working' : 'warmup' })}
-            className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium ${warmup ? 'bg-chalk text-mat' : 'bg-steel text-chalk'}`}>Calentamiento</button>
+          <button aria-pressed={isDrop} onClick={toggleDrop}
+            className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-medium ${isDrop ? 'bg-chalk text-mat' : 'bg-steel text-chalk'}`}>Drop set</button>
           <IconButton label="Borrar serie" onClick={onRemove}><Trash2 size={18} /></IconButton>
         </div>
       )}
@@ -345,16 +377,34 @@ function SetDock({ set, label, name, open, onOpen, onOpened, onChange, onDone, o
         className={`overflow-hidden ${shown === null ? 'transition-[height] duration-200' : ''}`}>
         <div ref={content}>
           <div className="grid grid-cols-2 gap-3">
-            <Stepper label="Peso (kg)" mode="decimal" step={2.5} min={0} value={set.weight} onChange={(weight) => onChange({ weight })} />
-            <Stepper label="Reps" mode="numeric" step={1} min={1} value={set.reps} onChange={(reps) => onChange({ reps })} />
+            <Stepper label={part ? `${partLabel}kg` : 'Peso (kg)'} mode="decimal" step={2.5} min={0} value={load.weight} onChange={(weight) => editLoad({ weight })} />
+            <Stepper label={part ? `${partLabel}reps` : 'Reps'} mode="numeric" step={1} min={1} value={load.reps} onChange={(reps) => editLoad({ reps })} />
           </div>
-          <div className="mt-2 flex items-center gap-2" role="group" aria-label="RIR, repeticiones en reserva">
-            <span className="w-8 text-sm text-dust">RIR</span>
-            {[0, 1, 2, 3, 4].map((r) => (
-              <button key={r} aria-pressed={set.rir === r} onClick={() => onChange({ rir: set.rir === r ? null : r })}
-                className={`h-12 flex-1 cursor-pointer rounded-lg text-lg font-semibold ${set.rir === r ? 'bg-chalk text-mat' : 'bg-steel'}`}>{rirLabel(r)}</button>
-            ))}
-          </div>
+          {/* Las dos filas miden lo mismo: el panel no cambia de alto al pasar de una a otra. */}
+          {isDrop ? (
+            <div className="mt-2 flex gap-2" role="group" aria-label="Bajadas del drop set">
+              <div className="flex min-w-0 touch-pan-x gap-2 overflow-x-auto [scrollbar-width:none]">
+                {[set, ...drops].map((d, i) => (
+                  <div key={i} ref={part === i ? chip : undefined} className={`flex h-12 shrink-0 overflow-hidden rounded-lg font-semibold tabular-nums ${part === i ? 'bg-chalk text-mat' : 'bg-steel'}`}>
+                    <button aria-pressed={part === i} aria-label={`${i ? `Drop ${i}` : 'Peso inicial'}: ${d.weight || 'sin peso'} × ${d.reps || 'sin reps'}`} onClick={() => setPart(i)}
+                      className={`cursor-pointer pl-3 ${part === i && i ? 'pr-1' : 'pr-3'}`}>{d.weight || '–'} × {d.reps || '–'}</button>
+                    {part === i && i > 0 && <button aria-label={`Quitar drop ${i}`} onClick={removeDrop} className="grid w-10 cursor-pointer place-items-center"><X size={18} /></button>}
+                  </div>
+                ))}
+              </div>
+              {drops.length < MAX_DROPS && (
+                <button aria-label="Añadir otro drop" onClick={addDrop} className="grid h-12 min-w-12 flex-1 shrink-0 cursor-pointer place-items-center rounded-lg border border-steel text-plate"><Plus size={20} /></button>
+              )}
+            </div>
+          ) : (
+            <div className="mt-2 flex items-center gap-2" role="group" aria-label="RIR, repeticiones en reserva">
+              <span className="w-8 text-sm text-dust">RIR</span>
+              {[0, 1, 2, 3, 4].map((r) => (
+                <button key={r} aria-pressed={set.rir === r} onClick={() => onChange({ rir: set.rir === r ? null : r })}
+                  className={`h-12 flex-1 cursor-pointer rounded-lg text-lg font-semibold ${set.rir === r ? 'bg-chalk text-mat' : 'bg-steel'}`}>{rirLabel(r)}</button>
+              ))}
+            </div>
+          )}
           <div className="mt-2 flex gap-2 pb-3">
             <button className="btn btn-good min-h-14 shrink-0" disabled={busy} onClick={onFinish}>{finishLabel}</button>
             <button className="btn btn-main min-h-14 flex-1 text-lg" disabled={!v} onClick={onDone}>

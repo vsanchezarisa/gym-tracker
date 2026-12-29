@@ -1,15 +1,21 @@
 import { byNewest, lastPerformance } from './analytics'
 import { today, toISODate } from './dates'
 import { parseNum } from './format'
-import type { GymData, Routine, SetType, Workout, WorkoutSet } from './types'
+import type { Drop, GymData, Routine, SetType, Workout, WorkoutSet } from './types'
 
 /** Sesión en curso. Los números se guardan como texto para no pelear con quien escribe "82,". */
+export interface DraftDrop {
+  weight: string
+  reps: string
+}
 export interface DraftSet {
   id: string
   type: SetType
   weight: string
   reps: string
   rir: number | null
+  /** Bajadas de un drop set. Falta en series normales */
+  drops?: DraftDrop[]
   done: boolean
 }
 export interface DraftExercise {
@@ -35,8 +41,11 @@ export interface Draft {
 
 const str = (n: number) => String(n).replace('.', ',')
 
-export const emptySet = (type: SetType = 'working'): DraftSet => ({
-  id: crypto.randomUUID(), type, weight: '', reps: '', rir: null, done: false,
+const draftDrops = (s: WorkoutSet): Pick<DraftSet, 'drops'> =>
+  s.drops?.length ? { drops: s.drops.map((d) => ({ weight: str(d.weight_kg), reps: String(d.reps) })) } : {}
+
+export const emptySet = (): DraftSet => ({
+  id: crypto.randomUUID(), type: 'working', weight: '', reps: '', rir: null, done: false,
 })
 
 /**
@@ -46,7 +55,7 @@ export const emptySet = (type: SetType = 'working'): DraftSet => ({
 export function draftExercise(data: GymData, exerciseId: string, at: { id: string; date: string }): DraftExercise {
   const last = lastPerformance(data.workouts, exerciseId, at)
   const sets = last
-    ? last.sets.map((s) => ({ ...emptySet(s.set_type), weight: str(s.weight_kg), reps: String(s.reps) }))
+    ? last.sets.map((s) => ({ ...emptySet(), weight: str(s.weight_kg), reps: String(s.reps), ...draftDrops(s) }))
     : [emptySet(), emptySet(), emptySet()]
   return { exercise_id: exerciseId, sets }
 }
@@ -83,7 +92,7 @@ export function draftFromWorkout(w: Workout): Draft {
     exercises: groupSets(w).map((g) => ({
       exercise_id: g.exercise_id,
       sets: g.sets.map((s) => ({
-        id: s.id, type: s.set_type, weight: str(s.weight_kg), reps: String(s.reps), rir: s.rir, done: true,
+        id: s.id, type: s.set_type, weight: str(s.weight_kg), reps: String(s.reps), rir: s.rir, ...draftDrops(s), done: true,
       })),
     })),
     duration_minutes: String(w.duration_minutes ?? ''),
@@ -100,12 +109,32 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
 }
 
 /** Mismos límites que las restricciones de la base de datos, para no encolar algo que rechazará. */
-export function validSet(s: DraftSet): { weight_kg: number; reps: number } | null {
+function validLoad(s: DraftDrop): Drop | null {
   const weight = parseNum(s.weight)
   const reps = parseNum(s.reps)
   if (weight === null || weight > 9999 || reps === null) return null
   if (!Number.isInteger(reps) || reps < 1 || reps > 200) return null
   return { weight_kg: Math.round(weight * 100) / 100, reps }
+}
+
+/** La serie tal y como se guardará, o null si falta algo. Un drop set va al fallo: no lleva RIR. */
+export function validSet(s: DraftSet): (Drop & Pick<WorkoutSet, 'rir'> & { drops: Drop[] | null }) | null {
+  const main = validLoad(s)
+  if (!main) return null
+  if (!s.drops?.length) return { ...main, rir: s.rir, drops: null }
+  const drops = s.drops.map(validLoad).filter((d) => d !== null)
+  return drops.length === s.drops.length ? { ...main, rir: null, drops } : null
+}
+
+/** Mismo tope que la base de datos. */
+export const MAX_DROPS = 10
+
+/** Propuesta para la siguiente bajada: un 20 % menos de peso, redondeado hacia abajo, y las mismas repeticiones. */
+export function nextDrop(prev: DraftDrop): DraftDrop {
+  const weight = parseNum(prev.weight)
+  if (weight === null) return { weight: '', reps: prev.reps }
+  const step = weight > 20 ? 2.5 : 0.5
+  return { weight: str(Math.floor((weight * 0.8) / step) * step), reps: prev.reps }
 }
 
 function minutes(text: string | undefined, max: number): number | null {
@@ -140,7 +169,7 @@ export function draftToWorkout(d: Draft): Workout {
       })
       .map(({ s, v }, i): WorkoutSet => ({
         id: s.id, exercise_id: ex.exercise_id, exercise_order: order + 1, set_number: i + 1,
-        set_type: s.type, ...v, rir: s.rir,
+        set_type: s.type, ...v,
       })),
   )
   return {
@@ -165,13 +194,15 @@ export function lastWorkoutOf(workouts: Workout[], routineId: string): Workout |
 export function completeSet(ex: DraftExercise, index: number, last: WorkoutSet[]): DraftExercise {
   const cur = ex.sets[index]
   if (!cur) return ex
+  // `last` no trae calentamientos; un borrador antiguo sí puede tenerlos.
+  const before = (i: number) => last[ex.sets.slice(0, i).filter((s) => s.type === 'working').length]
   return {
     ...ex,
     sets: ex.sets.map((s, i) => {
       if (i === index) return { ...s, done: true }
       if (i < index || s.done || s.type !== cur.type) return s
-      const same = last[i] && last[index] && last[i].weight_kg === last[index].weight_kg
-        && parseNum(s.weight) === last[i].weight_kg
+      const ref = before(i)
+      const same = ref && ref.weight_kg === before(index)?.weight_kg && parseNum(s.weight) === ref.weight_kg
       return { ...s, weight: !s.weight || same ? cur.weight : s.weight, reps: s.reps || cur.reps }
     }),
   }

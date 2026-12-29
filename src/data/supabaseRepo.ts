@@ -52,7 +52,7 @@ async function fetchAll(): Promise<GymData> {
     all<Omit<Routine, 'exercise_ids'>>('routines', 'id,name,position,color,archived', ['position', 'id']),
     all<{ routine_id: string; exercise_id: string }>('routine_exercises', 'routine_id,exercise_id', ['routine_id', 'position', 'exercise_id']),
     all<Omit<Workout, 'sets'>>('workouts', 'id,date,routine_id,duration_minutes,cardio_minutes,cardio_notes,general_notes,created_at', ['date', 'id']),
-    all<WorkoutSet & { workout_id: string }>('workout_sets', 'id,workout_id,exercise_id,exercise_order,set_number,set_type,weight_kg,reps,rir', ['id']),
+    all<WorkoutSet & { workout_id: string }>('workout_sets', 'id,workout_id,exercise_id,exercise_order,set_number,set_type,weight_kg,reps,rir,drops', ['id']),
   ])
   const byWorkout = Map.groupBy(sets, (s) => s.workout_id)
   return {

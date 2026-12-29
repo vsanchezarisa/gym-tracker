@@ -78,17 +78,18 @@ export function buildDemoData(todayISO: string): GymData {
         const fixed = ending?.[session - (total.get(exId)! - ending.length)]
         const step = base < 20 ? 0.5 : 2.5
         const top = fixed?.[0] ?? Math.round((base + inc * week) / step) * step
-        const make = (set_number: number, set_type: WorkoutSet['set_type'], weight_kg: number, rp: number, rir: number | null): WorkoutSet =>
-          ({ id: id(), exercise_id: exId, exercise_order: order + 1, set_number, set_type, weight_kg, reps: rp, rir })
-        const warmup = order === 0 && top >= 40 ? [make(1, 'warmup', Math.round((top * 0.6) / 2.5) * 2.5, 8, null)] : []
-        return [
-          ...warmup,
-          ...Array.from({ length: count }, (_, i) => {
+        const make = (set_number: number, set_type: WorkoutSet['set_type'], weight_kg: number, rp: number, rir: number | null, drops: WorkoutSet['drops'] = null): WorkoutSet =>
+          ({ id: id(), exercise_id: exId, exercise_order: order + 1, set_number, set_type, weight_kg, reps: rp, rir, drops })
+        // El último ejercicio del día acaba con un drop set.
+        const dropAt = !fixed && order === routine.exercise_ids.length - 1 && top > 0 ? count - 1 : -1
+        const lower = (f: number) => Math.round((top * f) / step) * step
+        return Array.from({ length: count }, (_, i) => {
             const rp = fixed ? fixed[1] - (i > 1 ? 1 : 0) : reps - (i > 1 && rand() > 0.5 ? 1 : 0) + (i === 0 && rand() > 0.7 ? 1 : 0)
             const rir = fixed ? Math.max(0, fixed[2] - i) : Math.max(0, 3 - i - (rand() > 0.6 ? 1 : 0))
-            return make(i + 1 + warmup.length, 'working', top, rp, rir)
-          }),
-        ]
+            return i === dropAt
+              ? make(i + 1, 'working', top, rp, null, [{ weight_kg: lower(0.8), reps: rp - 2 }, { weight_kg: lower(0.6), reps: rp - 1 }])
+              : make(i + 1, 'working', top, rp, rir)
+          })
       })
       workouts.push({
         id: id(), date, routine_id: routine.id, created_at: `${date}T18:30:00.000Z`,

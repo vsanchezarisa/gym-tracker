@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allAlerts, detectAlert, e1rm, exerciseSessions, lastPerformance, weeklyVolume } from '../src/lib/analytics'
+import { totalVolume, allAlerts, detectAlert, e1rm, exerciseSessions, lastPerformance, weeklyVolume } from '../src/lib/analytics'
 import { weekStart } from '../src/lib/dates'
 import type { Exercise, Workout, WorkoutSet } from '../src/lib/types'
 import { buildDemoData } from '../src/data/demoData'
@@ -32,6 +32,12 @@ describe('tonelaje', () => {
     expect(v.map((w) => [w.week, w.total])).toEqual([['2025-12-22', 100], ['2025-12-29', 0], ['2026-01-05', 600]])
     expect(v[2]!.byMuscle).toEqual({ Pecho: 600 })
   })
+})
+
+it('un drop set suma todas sus bajadas al tonelaje, pero no al 1RM', () => {
+  const s = set(100, 5, null, { drops: [{ weight_kg: 80, reps: 5 }, { weight_kg: 60, reps: 10 }] })
+  expect(totalVolume([s])).toBe(1500)
+  expect(e1rm(s)).toBe(e1rm(set(100, 5, null)))
 })
 
 describe('alertas', () => {

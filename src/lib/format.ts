@@ -1,3 +1,5 @@
+import type { Drop } from './types'
+
 const nf = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: false })
 const n0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: 'always' })
 const n1 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
@@ -25,6 +27,8 @@ export function duration(min: number): string {
 /** El 4 es el tope de la escala y significa "4 o más". */
 export const rirLabel = (rir: number) => (rir >= 4 ? '4+' : String(rir))
 
-export function setLabel(s: { weight_kg: number; reps: number; rir: number | null }): string {
-  return `${kg(s.weight_kg)} × ${s.reps}${s.rir === null ? '' : ` @${rirLabel(s.rir)}`}`
+/** "80 × 8 @2"; un drop set, "80 × 8 → 60 × 6". Solo puede partirse en dos líneas tras una flecha. */
+export function setLabel(s: { weight_kg: number; reps: number; rir: number | null; drops?: Drop[] | null }): string {
+  const main = `${kg(s.weight_kg)} × ${s.reps}${s.rir === null ? '' : ` @${rirLabel(s.rir)}`}`
+  return [main, ...(s.drops ?? []).map((d) => `${kg(d.weight_kg)} × ${d.reps}`)].map((x) => x.replaceAll(' ', '\u00a0')).join('\u00a0→ ')
 }
