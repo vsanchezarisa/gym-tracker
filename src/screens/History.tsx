@@ -1,10 +1,11 @@
 import { ChevronDown, Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { go } from '../App'
-import { Confirm, Title, useAction, useToast } from '../components/ui'
+import { Confirm, DayPlate, Title, useAction, useToast } from '../components/ui'
 import { WorkoutDetail } from '../components/workout'
 import { useGym } from '../data/store'
 import { byNewest, totalVolume } from '../lib/analytics'
+import { routineColors, workoutColor } from '../lib/colors'
 import { longDate, monthName, today } from '../lib/dates'
 import { type Draft, draftFromWorkout } from '../lib/draft'
 import { download, toCSV, toJSON } from '../lib/export'
@@ -22,6 +23,7 @@ export function HistoryScreen({ draft, setDraft }: { draft: Draft | null; setDra
   const [limit, setLimit] = useState(PAGE)
   const [deleting, setDeleting] = useState<Workout | null>(null)
   const names = useMemo(() => new Map([...data.exercises, ...data.routines].map((x) => [x.id, x.name])), [data])
+  const colors = useMemo(() => routineColors(data.routines), [data.routines])
   const sorted = useMemo(() => [...data.workouts].sort(byNewest), [data.workouts])
   const months = [...Map.groupBy(sorted.slice(0, limit), (w) => w.date.slice(0, 7))]
 
@@ -59,7 +61,7 @@ export function HistoryScreen({ draft, setDraft }: { draft: Draft | null; setDra
             return (
               <article key={w.id} className="border-b border-steel">
                 <button aria-expanded={isOpen} className="flex min-h-16 w-full cursor-pointer items-center gap-3 py-2 text-left" onClick={() => setOpen(isOpen ? null : w.id)}>
-                  <span className="wide w-9 text-center text-2xl tabular-nums">{Number(w.date.slice(8))}</span>
+                  <DayPlate color={workoutColor(colors, w)} day={Number(w.date.slice(8))} />
                   <span className="flex-1">
                     <span className="block font-semibold">{routine ? splitName(routine)[0] : 'Entreno libre'}</span>
                     <span className="block text-sm text-dust">{facts}</span>
@@ -67,7 +69,7 @@ export function HistoryScreen({ draft, setDraft }: { draft: Draft | null; setDra
                   <ChevronDown size={20} className={`text-dust transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isOpen && (
-                  <div className="pb-4 pl-12">
+                  <div className="pb-4 pl-14">
                     <p className="text-sm text-dust first-letter:uppercase">{longDate(w.date)}</p>
                     <WorkoutDetail workout={w} names={names} />
                     <div className="mt-3 flex gap-2">

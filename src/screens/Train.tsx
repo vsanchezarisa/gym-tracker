@@ -1,5 +1,6 @@
 import { Play, Plus } from 'lucide-react'
 import { go } from '../App'
+import { SignOut } from '../components/SignOut'
 import { Plate, Title } from '../components/ui'
 import { useGym } from '../data/store'
 import { routineColors } from '../lib/colors'
@@ -13,7 +14,7 @@ export function splitName(name: string): [string, string | null] {
   return m ? [m[1]!, m[2]!] : [name, null]
 }
 
-export function Train({ draft, setDraft }: { draft: Draft | null; setDraft: (d: Draft) => void }) {
+export function Train({ draft, setDraft, onSignOut }: { draft: Draft | null; setDraft: (d: Draft) => void; onSignOut?: () => void }) {
   const { data } = useGym()
   const routines = data.routines.filter((r) => !r.archived).sort((a, b) => a.position - b.position)
   const colors = routineColors(routines)
@@ -25,7 +26,10 @@ export function Train({ draft, setDraft }: { draft: Draft | null; setDraft: (d: 
 
   return (
     <div className="flex min-h-full flex-col gap-3">
-      <Title>¿Qué toca hoy?</Title>
+      <div className="flex items-start justify-between gap-3">
+        <Title>¿Qué toca hoy?</Title>
+        {onSignOut && <SignOut label="Salir" className="-mt-1 -mr-4 min-h-11 shrink-0 cursor-pointer px-4 text-sm font-semibold text-plate" onSignOut={onSignOut} />}
+      </div>
       {draft && (
         <button className="btn btn-main min-h-16 justify-start text-left" onClick={() => go('sesion')}>
           <Play fill="currentColor" className="shrink-0" />

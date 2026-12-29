@@ -1,4 +1,4 @@
-import type { Routine } from './types'
+import type { Routine, Workout } from './types'
 
 /** Discos para elegir. Los cinco primeros son los oficiales de halterofilia: 25, 20, 15, 10 y 5 kg. */
 export const PLATES = [
@@ -23,6 +23,10 @@ export function routineColors(routines: Routine[]): Map<string, string> {
   for (const r of routines) if (r.archived && r.color) colors.set(r.id, r.color)
   return colors
 }
+
+/** Color de un entreno: el de su rutina, o gris si fue libre. */
+export const workoutColor = (colors: Map<string, string>, w: Pick<Workout, 'routine_id'>): string =>
+  (w.routine_id && colors.get(w.routine_id)) || 'var(--color-steel)'
 
 /** Para una rutina nueva: el primer disco que no use ninguna otra. */
 export function freeColor(routines: Routine[]): string {

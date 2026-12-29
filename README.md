@@ -6,7 +6,7 @@ Nació para sustituir mi bloc de notas. Un bloc guarda lo que hiciste, pero no t
 
 **[Probar la demo](https://prfit-ten.vercel.app/?demo)**: sin registro y con datos ficticios.
 
-![Pantallas de la app: rutinas, sesión en curso con un drop set, calendario, avisos y tonelaje semanal](docs/capturas.png)
+![Pantallas de la app: rutinas, sesión en curso con un drop set, historial, calendario, avisos y tonelaje semanal](docs/capturas.png)
 
 ## Qué hace
 

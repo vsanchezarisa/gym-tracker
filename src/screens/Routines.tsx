@@ -3,14 +3,14 @@ import { type FormEvent, useState } from 'react'
 import { ExerciseForm, ExercisePicker, newExercise } from '../components/exercises'
 import { Confirm, Field, IconButton, Plate, Sheet, Title, useAction, useToast } from '../components/ui'
 import { useGym } from '../data/store'
+import { SignOut } from '../components/SignOut'
 import { freeColor, PLATES, routineColors } from '../lib/colors'
 import { type Exercise, MUSCLE_GROUPS, type Routine } from '../lib/types'
 
 export function RoutinesScreen({ onSignOut }: { onSignOut?: () => void }) {
-  const { data, pending } = useGym()
+  const { data } = useGym()
   const [routine, setRoutine] = useState<Routine | null>(null)
   const [exercise, setExercise] = useState<Exercise | null>(null)
-  const [leaving, setLeaving] = useState(false)
   const routines = data.routines.filter((r) => !r.archived).sort((a, b) => a.position - b.position)
   const colors = routineColors(routines)
   const active = data.exercises.filter((e) => !e.archived)
@@ -41,11 +41,10 @@ export function RoutinesScreen({ onSignOut }: { onSignOut?: () => void }) {
           </section>
         )
       })}
-      {onSignOut && <button className="btn mt-8 w-full text-dust" onClick={() => (pending ? setLeaving(true) : onSignOut())}>Cerrar sesión</button>}
+      {onSignOut && <SignOut label="Cerrar sesión" className="btn mt-8 w-full text-dust" onSignOut={onSignOut} />}
 
       {routine && <RoutineForm key={routine.id} initial={routine} onClose={() => setRoutine(null)} />}
       {exercise && <ExerciseForm key={exercise.id} initial={exercise} onClose={() => setExercise(null)} />}
-      {leaving && <Confirm title="Hay cambios sin subir" text="Se quedan en este móvil y se subirán cuando vuelvas a entrar con esta cuenta." action="Cerrar sesión" onClose={() => setLeaving(false)} onConfirm={() => onSignOut?.()} />}
     </>
   )
 }

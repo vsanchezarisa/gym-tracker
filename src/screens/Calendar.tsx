@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { IconButton, Sheet, Title } from '../components/ui'
+import { DayPlate, IconButton, Sheet, Title } from '../components/ui'
 import { WorkoutDetail } from '../components/workout'
 import { useGym } from '../data/store'
 import { byNewest } from '../lib/analytics'
-import { routineColors } from '../lib/colors'
+import { routineColors, workoutColor } from '../lib/colors'
 import { addMonths, longDate, monthGrid, monthName, today } from '../lib/dates'
 import type { Workout } from '../lib/types'
 import { splitName } from './Train'
@@ -27,7 +27,7 @@ export function CalendarScreen() {
     const name = w.routine_id && names.get(w.routine_id)
     return name ? splitName(name)[0] : 'Entreno libre'
   }
-  const color = (w: Workout) => (w.routine_id && colors.get(w.routine_id)) || 'var(--color-steel)'
+  const color = (w: Workout) => workoutColor(colors, w)
 
   const cells = monthGrid(month)
   const trained = cells.filter((d) => d && byDay.has(d)).length
@@ -52,9 +52,8 @@ export function CalendarScreen() {
           if (!list) return <span key={d} aria-current={d === now ? 'date' : undefined} className={`mx-auto grid size-11 place-items-center rounded-full text-dust ${ring}`}>{n}</span>
           return (
             <button key={d} aria-current={d === now ? 'date' : undefined} aria-label={`${longDate(d)}: ${list.map(routineName).join(', ')}`} onClick={() => setDay(d)}
-              style={{ background: color(list[0]!) }} className={`mx-auto grid size-11 cursor-pointer place-items-center rounded-full transition-transform active:scale-90 ${ring}`}>
-              {/* El centro oscuro del disco: el número se lee igual sobre cualquier color. */}
-              <span className="grid size-8 place-items-center rounded-full bg-mat font-semibold">{n}</span>
+              className={`mx-auto grid size-11 cursor-pointer place-items-center rounded-full transition-transform active:scale-90 ${ring}`}>
+              <DayPlate color={color(list[0]!)} day={n} />
             </button>
           )
         })}

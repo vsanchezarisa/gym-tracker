@@ -130,7 +130,7 @@ function Shell({ owner, onExit }: { owner: string; onExit: () => void }) {
             : tab === 'calendario' ? <CalendarScreen />
             : tab === 'analitica' ? <AnalyticsScreen />
             : tab === 'rutinas' ? <RoutinesScreen onSignOut={isDemo ? undefined : onExit} />
-            : <Train draft={draft} setDraft={setDraft} />}
+            : <Train draft={draft} setDraft={setDraft} onSignOut={isDemo ? undefined : onExit} />}
         </main>
       )}
 

@@ -99,6 +99,15 @@ export const Title = ({ children }: { children: ReactNode }) => <h1 className="w
 
 // ───────────── Disco ─────────────
 
+/** Disco con el día del mes. El centro oscuro hace que el número se lea igual sobre cualquier color. */
+export function DayPlate({ color, day }: { color: string; day: number }) {
+  return (
+    <span style={{ background: color }} className="grid size-11 shrink-0 place-items-center rounded-full">
+      <span className="grid size-8 place-items-center rounded-full bg-mat font-semibold tabular-nums">{day}</span>
+    </span>
+  )
+}
+
 export function Plate({ color, className }: { color: string; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" aria-hidden className={className}>
