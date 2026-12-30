@@ -1,6 +1,6 @@
 # PRfit
 
-PRfit es una aplicación web para apuntar tus entrenamientos de fuerza desde el móvil y saber si estás progresando. El nombre viene de *Personal Record*, la mejor marca personal.
+PRfit es una aplicación web para apuntar tus entrenamientos de fuerza desde el móvil y saber si estás progresando.
 
 Nació para sustituir mi bloc de notas. Un bloc guarda lo que hiciste, pero no te dice cuánto levantaste la última vez, si llevas semanas estancado o si ya toca subir peso. PRfit sí, y está pensada para usarse entre serie y serie, con una mano y sin depender de la cobertura del gimnasio.
 
